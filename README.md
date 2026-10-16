@@ -7,9 +7,9 @@
 基于 **Cloudflare 边缘生态**打造的高性能全栈博客与 CMS 系统<br>
 利用 Workers、D1、R2、KV 与 Queues 实现真正的全 Serverless 架构
 
-[![License](https://img.shields.io/github/license/du2333/flare-stack-blog?style=flat-square)](https://github.com/du2333/flare-stack-blog/blob/main/LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/du2333/flare-stack-blog?style=flat-square)](https://github.com/du2333/flare-stack-blog/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/du2333/flare-stack-blog?style=flat-square)](https://github.com/du2333/flare-stack-blog/network/members)
+[![License](https://img.shields.io/github/license/evilqin/flare-stack-blog?style=flat-square)](https://github.com/evilqin/flare-stack-blog/blob/main/LICENSE)
+[![My commits](https://img.shields.io/badge/my_commits-89-2ea44f?style=flat-square)](./MY-CHANGES.md)
+[![Fork of](https://img.shields.io/badge/fork_of-du2333%2Fflare--stack--blog-8250df?style=flat-square)](https://github.com/du2333/flare-stack-blog)
 [![React](https://img.shields.io/badge/React-19-blue?logo=react&style=flat-square)](https://react.dev)
 [![TanStack Start](https://img.shields.io/badge/TanStack%20Start-black?logo=tanstack&style=flat-square)](https://tanstack.com/start)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.0-38B2AC?logo=tailwind-css&style=flat-square)](https://tailwindcss.com)
@@ -19,6 +19,15 @@
 </div>
 
 ---
+
+> [!IMPORTANT]
+> **This repository is a fork.** Upstream: [du2333/flare-stack-blog](https://github.com/du2333/flare-stack-blog) (GPL-3.0, 773★).
+> I run my own deployment of it and have added **89 commits** on top of upstream — security response headers, first-load
+> performance work, hydration fixes, a monthly Cloudflare usage report in CI, and Android TWA support.
+> The full list of what I changed and why is in **[MY-CHANGES.md](./MY-CHANGES.md)**.
+>
+> **这是一个 fork。** 上游为 [du2333/flare-stack-blog](https://github.com/du2333/flare-stack-blog)（GPL-3.0，773★）。
+> 我在上游基础上维护自己的部署，新增了 **89 个提交**，完整清单见 [MY-CHANGES.md](./MY-CHANGES.md)。
 
 Flare Stack Blog 是一个深度拥抱 Cloudflare 生态的开源独立博客系统。前端基于 React 19 和 TanStack 现代全栈框架构建，界面承袭清新简约的 [Fuwari](https://github.com/saicaca/fuwari) 视觉风格；后端完全运行于 Cloudflare Workers 边缘网络，搭配 D1、R2、KV 与异步队列，无需传统服务器即可享受极速的全球访问体验与近乎零成本的运维。
 
