@@ -11,6 +11,10 @@ import packageJson from "./package.json";
 const config = defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
+    // Unique per build, so cached pages never outlive the assets they name.
+    __BUILD_ID__: JSON.stringify(
+      process.env.WORKERS_CI_BUILD_UUID || Date.now().toString(36),
+    ),
   },
   resolve: {
     tsconfigPaths: true,
@@ -18,6 +22,7 @@ const config = defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+<<<<<<< HEAD
   // workerd throws "Top-level await in module is unsettled" when the SSR
   // entry dynamically imports a chunk that statically imports that same
   // entry. Keep the worker graph in one module.
@@ -86,6 +91,8 @@ const config = defineConfig({
       },
     },
   },
+=======
+>>>>>>> upstream/main
   plugins: [
     paraglideVitePlugin({
       project: "./project.inlang",
@@ -102,11 +109,7 @@ const config = defineConfig({
     }),
     tailwindcss(),
     devtools(),
-    tanstackStart({
-      importProtection: {
-        enabled: false,
-      },
-    }),
+    tanstackStart(),
     viteReact(),
   ],
 });

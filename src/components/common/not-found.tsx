@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { FileText, LayoutDashboard } from "lucide-react";
 import { useCallback, useState } from "react";
 import { StatusPage } from "@/components/common/status-page";
+import { buttonClass } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
 export function NotFound() {
@@ -18,6 +19,7 @@ function AdminNotFound() {
       description={m.admin_not_found_desc()}
       action={
         <>
+<<<<<<< HEAD
           <Link to="/admin" className="fuwari-btn-primary">
             <LayoutDashboard size={18} aria-hidden="true" />
             {m.error_back_dashboard()}
@@ -25,6 +27,29 @@ function AdminNotFound() {
           <Link to="/admin/posts" className="fuwari-btn-regular">
             <FileText size={18} aria-hidden="true" />
             {m.admin_sidebar_posts()}
+=======
+          <Link
+            to={admin ? "/admin" : "/"}
+            className={buttonClass({ variant: "primary", size: "lg" })}
+          >
+            {admin ? (
+              <LayoutDashboard size={18} aria-hidden="true" />
+            ) : (
+              <Home size={18} aria-hidden="true" />
+            )}
+            {admin ? m.error_back_dashboard() : m.not_found_return()}
+          </Link>
+          <Link
+            to={admin ? "/admin/posts" : "/search"}
+            className={buttonClass({ size: "lg" })}
+          >
+            {admin ? (
+              <FileText size={18} aria-hidden="true" />
+            ) : (
+              <Search size={18} aria-hidden="true" />
+            )}
+            {admin ? m.admin_sidebar_posts() : m.search_page_heading()}
+>>>>>>> upstream/main
           </Link>
         </>
       }

@@ -2,6 +2,8 @@ import { Music } from "lucide-react";
 import { useState } from "react";
 import { isAudioKey } from "@/features/media/utils/media.utils";
 import { cn, formatBytes } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
 import type { MediaAsset } from "../types";
 
@@ -33,6 +35,7 @@ export function MediaTile({
           unused && "ring-2 ring-(--fuwari-warning)",
         )}
       >
+<<<<<<< HEAD
         {!audio && !loaded && (
           <div className="absolute inset-0 animate-pulse bg-(--fuwari-btn-regular-bg)" />
         )}
@@ -55,14 +58,27 @@ export function MediaTile({
             onLoad={() => setLoaded(true)}
           />
         )}
+=======
+        {!loaded && <Skeleton className="absolute inset-0 rounded-none" />}
+        <img
+          src={asset.url}
+          alt={asset.fileName}
+          className={cn(
+            "h-full w-full object-cover",
+            loaded ? "opacity-100" : "opacity-0",
+          )}
+          loading="lazy"
+          onLoad={() => setLoaded(true)}
+        />
+>>>>>>> upstream/main
         {unused ? (
-          <span className="absolute top-2 left-2 h-6 px-2 rounded-full text-[11px] font-medium bg-(--fuwari-warning-bg) text-(--fuwari-warning-fg) grid place-items-center">
+          <Badge tone="warning" size="sm" className="absolute top-2 left-2">
             {m.media_badge_unused()}
-          </span>
+          </Badge>
         ) : asset.isCover ? (
-          <span className="absolute top-2 left-2 h-6 px-2 rounded-full text-[11px] font-medium bg-(--fuwari-primary) text-white grid place-items-center">
+          <Badge tone="primary" size="sm" className="absolute top-2 left-2">
             {m.media_badge_cover()}
-          </span>
+          </Badge>
         ) : null}
       </div>
       <div className="min-w-0 px-0.5">
