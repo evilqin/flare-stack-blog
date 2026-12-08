@@ -57,6 +57,9 @@ export function agentSkillDigest(root: string): string {
       file === "SKILL.md"
         ? bytes
             .toString("utf8")
+            // A Windows checkout reads CRLF; the digest is of the file as
+            // committed, so both checkouts hash the same bytes.
+            .replace(/\r\n/g, "\n")
             .replace(AGENT_SKILL_REVISION_LINE, (line, stated: string) =>
               line.replace(stated, "N"),
             )

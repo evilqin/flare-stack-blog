@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "@/lib/toast";
 import {
   ACCEPTED_MEDIA_TYPES,
+  MAX_AUDIO_FILE_SIZE,
   MAX_FILE_SIZE,
 } from "@/features/media/media.schema";
 import { orpc, orpcClient } from "@/lib/orpc";
@@ -83,7 +84,10 @@ export function useMediaUpload() {
     }
 
     const sendable = media.filter((file) => {
-      if (file.size <= MAX_FILE_SIZE) return true;
+      const limit = file.type.startsWith("audio/")
+        ? MAX_AUDIO_FILE_SIZE
+        : MAX_FILE_SIZE;
+      if (file.size <= limit) return true;
       toast.error(m.media_validation_file_too_large());
       return false;
     });

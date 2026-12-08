@@ -10,7 +10,8 @@ import { coercedDate } from "@/lib/orpc/dates";
 import type { Equal, Expect } from "@/lib/type-equal";
 import { hasControlCharacter } from "@/lib/unicode-text";
 
-export const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB (images + audio)
+export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB for images
+export const MAX_AUDIO_FILE_SIZE = 50 * 1024 * 1024; // 50MB for audio
 /** Why a file is refused with MEDIA_INVALID. */
 export const MEDIA_INVALID_DETAILS = [
   "TYPE_MISMATCH",

@@ -7,6 +7,7 @@ import type {
 } from "@/features/media/media.schema";
 import {
   ACCEPTED_IMAGE_TYPES,
+  MAX_AUDIO_FILE_SIZE,
   MAX_FILE_SIZE,
 } from "@/features/media/media.schema";
 import { momentHeading } from "@/features/moments/utils/moment-heading";
@@ -44,6 +45,9 @@ export async function upload(
   // Audio files carry no dimensions; parsing them as an image would throw.
   const isImage = ACCEPTED_IMAGE_TYPES.includes(file.type);
   const buffer = await file.arrayBuffer();
+  if (buffer.byteLength > (isImage ? MAX_FILE_SIZE : MAX_AUDIO_FILE_SIZE)) {
+    return mediaInvalid("TOO_LARGE");
+  }
   if (isImage && !matchesDeclaredImageType(buffer, file.type)) {
     return mediaInvalid("TYPE_MISMATCH");
   }
@@ -219,6 +223,9 @@ export async function replaceImage(
     return mediaInvalid("TYPE_CHANGED");
   }
   const buffer = await input.file.arrayBuffer();
+  if (buffer.byteLength > (isImage ? MAX_FILE_SIZE : MAX_AUDIO_FILE_SIZE)) {
+    return mediaInvalid("TOO_LARGE");
+  }
   let dimensions = null;
   if (isImage) {
     if (!matchesDeclaredImageType(buffer, input.file.type)) {

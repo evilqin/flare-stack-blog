@@ -11,6 +11,7 @@ import {
   ImportMediaUrlInputSchema,
   LinkedMomentSchema,
   LinkedPostSchema,
+  MAX_AUDIO_FILE_SIZE,
   MAX_FILE_SIZE,
   MEDIA_INVALID_DETAILS,
   type MediaInvalidDetail,
@@ -77,7 +78,9 @@ function mediaInvalid(
 
 const imageFile = z
   .file()
-  .max(MAX_FILE_SIZE)
+  // Audio may be larger than an image; the service holds each to its own
+  // limit (MAX_FILE_SIZE for images, MAX_AUDIO_FILE_SIZE for audio).
+  .max(MAX_AUDIO_FILE_SIZE)
   .mime([...ACCEPTED_MEDIA_TYPES]);
 
 // The file reaches the procedure only as a multipart part; the generator also

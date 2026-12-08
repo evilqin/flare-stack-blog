@@ -21,6 +21,7 @@ import { MOTION, useContentMotion, useReducedMotion } from "@/hooks/use-motion";
 import { toast } from "@/lib/toast";
 import {
   ACCEPTED_MEDIA_TYPES,
+  MAX_AUDIO_FILE_SIZE,
   MAX_FILE_SIZE,
 } from "@/features/media/media.schema";
 import { linkedMomentsQuery, linkedPostsQuery } from "@/features/media/queries";
@@ -333,7 +334,10 @@ export function MediaDetail({
               toast.error(m.media_validation_file_invalid_type());
               return;
             }
-            if (file.size > MAX_FILE_SIZE) {
+            const limit = file.type.startsWith("audio/")
+              ? MAX_AUDIO_FILE_SIZE
+              : MAX_FILE_SIZE;
+            if (file.size > limit) {
               toast.error(m.media_validation_file_too_large());
               return;
             }
