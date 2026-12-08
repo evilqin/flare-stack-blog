@@ -1,14 +1,46 @@
-import { ClientOnly } from "@tanstack/react-router";
-import { Copy, KeyRound, Loader2, Plus } from "lucide-react";
-import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { ClientOnly, Link } from "@tanstack/react-router";
+import { CircleAlert, Copy, KeyRound, Plus, Trash2 } from "lucide-react";
+import { Fragment, useRef, useState } from "react";
+import { toast } from "@/lib/toast";
+import { useAdminPrimaryAction } from "@/components/admin/admin-chrome";
+import { ActionMenu } from "@/components/ui/action-menu";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import ConfirmationModal from "@/components/ui/confirmation-modal";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FormField } from "@/components/ui/form-field";
 import { FuwariModal } from "@/components/ui/fuwari-modal";
-import { SETTINGS_FIELD_CLASS } from "@/features/config/components/admin/settings-pages";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { isPairedApiKey } from "@/features/agent-pairing/agent-pairing.schema";
 import { useApiKeys } from "@/features/api-keys/hooks/use-api-keys";
 import { formatDate } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import "./api-key-settings.css";
+
+/** One quiet line above the list: what keys are for, and where agents go instead. */
+function KeysNote() {
+  const link = (
+    <Link
+      to="/admin/access/agent-skill"
+      className="font-medium underline underline-offset-2"
+    >
+      {m.settings_api_keys_agent_pointer_link()}
+    </Link>
+  );
+  // The slot goes in as a \0-wrapped name so each locale keeps its own word order.
+  const parts = m
+    .settings_api_keys_agent_pointer({ link: "\0link\0" })
+    .split("\0");
+  return (
+    <p className="key-note">
+      {m.settings_design_keys_hint()}{" "}
+      {parts.map((part, index) =>
+        index % 2 ? <Fragment key={part}>{link}</Fragment> : part,
+      )}
+    </p>
+  );
+}
 
 export function ApiKeySettingsSection() {
   const {
@@ -35,6 +67,18 @@ export function ApiKeySettingsSection() {
     setOpen(false);
     setRevealedKey(null);
   };
+  const openCreate = () => {
+    setName("");
+    setRevealedKey(null);
+    setOpen(true);
+  };
+  // The frame's header (and the phone top bar) shows it.
+  useAdminPrimaryAction({
+    label: m.settings_api_keys_create(),
+    icon: <Plus size={16} />,
+    ref: createRef,
+    onClick: openCreate,
+  });
   const create = async () => {
     if (!name.trim() || isCreating) return;
     try {
@@ -45,107 +89,137 @@ export function ApiKeySettingsSection() {
       /* Mutation displays the failure. */
     }
   };
+  // The frame's form-body card (admin-form-section), sized to its rows.
   return (
-    <div className="settings-keys">
-      <div className="settings-section-heading">
-        <div>
-          <h2>{m.settings_nav_api_keys()}</h2>
-          <p className="settings-muted">{m.settings_design_keys_hint()}</p>
-        </div>
-        <button
-          ref={createRef}
-          type="button"
-          className="settings-button fuwari-btn-primary"
-          onClick={() => {
-            setName("");
-            setRevealedKey(null);
-            setOpen(true);
-          }}
-        >
-          <Plus size={16} />
-          {m.settings_api_keys_create()}
-        </button>
-      </div>
-      <div className="settings-key-list" aria-busy={isLoading}>
+    <div className="admin-form-section settings-keys">
+      {keys.length > 0 ? <KeysNote /> : null}
+      <div aria-busy={isLoading}>
         {isError ? (
-          <div className="settings-key-empty">
-            <p>{m.settings_design_load_failed()}</p>
-            <button
-              type="button"
-              className="settings-button fuwari-btn-regular"
-              onClick={() => void reload()}
-            >
-              {m.settings_design_retry()}
-            </button>
-          </div>
+          <EmptyState
+            variant="tile"
+            role="alert"
+            icon={CircleAlert}
+            description={m.settings_design_load_failed()}
+            action={
+              <Button variant="outline" size="sm" onClick={() => void reload()}>
+                {m.settings_design_retry()}
+              </Button>
+            }
+          />
         ) : isLoading ? (
-          <p className="settings-key-empty">{m.settings_api_keys_loading()}</p>
-        ) : keys.length === 0 ? (
-          <div className="settings-key-empty">
-            <KeyRound size={30} />
-            <p>{m.settings_api_keys_empty()}</p>
+          <div role="status" aria-label={m.settings_api_keys_loading()}>
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="admin-list-row key-row" aria-hidden>
+                <Skeleton className="h-4 w-1/3 rounded" />
+                <Skeleton className="ml-auto h-3 w-24 rounded" />
+              </div>
+            ))}
           </div>
+        ) : keys.length === 0 ? (
+          <EmptyState
+            variant="tile"
+            icon={KeyRound}
+            title={m.settings_api_keys_empty()}
+            description={m.settings_design_keys_hint()}
+          />
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>{m.settings_api_keys_name_label()}</th>
-                <th>{m.settings_design_key_prefix()}</th>
-                <th>{m.settings_design_created_at()}</th>
-                <th>
-                  <span className="sr-only">
-                    {m.settings_api_keys_delete()}
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {keys.map((key) => (
-                <tr key={key.id}>
-                  <td>
-                    <strong>{key.name || m.settings_api_keys_unnamed()}</strong>
-                  </td>
-                  <td>
-                    <code>{key.start ? `${key.start}…` : "—"}</code>
-                  </td>
-                  <td>
-                    <ClientOnly fallback="—">
-                      {formatDate(key.createdAt, { includeTime: true })}
+          <div
+            role="table"
+            className="key-table"
+            aria-label={m.settings_nav_api_keys()}
+          >
+            <div role="row" className="key-head key-grid">
+              <span role="columnheader">
+                {m.settings_api_keys_name_label()}
+              </span>
+              <span role="columnheader" className="key-cell">
+                {m.settings_design_key_prefix()}
+              </span>
+              <span role="columnheader" className="key-cell">
+                {m.settings_design_created_at()}
+              </span>
+              <span role="columnheader" className="key-cell">
+                {m.settings_api_keys_last_used()}
+              </span>
+              <span role="columnheader" className="sr-only">
+                {m.settings_api_keys_delete()}
+              </span>
+            </div>
+            {keys.map((key) => {
+              const name = key.name || m.settings_api_keys_unnamed();
+              // A paired agent is revoked under 「已接入的 agent」, not here.
+              const paired = isPairedApiKey(key.metadata);
+              const created = formatDate(key.createdAt, { includeTime: true });
+              const lastUsed = key.lastRequest
+                ? formatDate(key.lastRequest, { includeTime: true })
+                : m.settings_api_keys_never_used();
+              return (
+                <div
+                  key={key.id}
+                  role="row"
+                  className="admin-list-row key-row key-grid"
+                >
+                  <div role="cell" className="key-name">
+                    <span className="key-name-line">
+                      <strong title={name}>{name}</strong>
+                      {paired && (
+                        <Badge tone="primary" size="sm">
+                          {m.settings_api_keys_paired_badge()}
+                        </Badge>
+                      )}
+                    </span>
+                    <ClientOnly fallback={null}>
+                      <span className="key-summary">
+                        {formatDate(key.createdAt)} ·{" "}
+                        {m.settings_api_keys_last_used()} {lastUsed}
+                      </span>
                     </ClientOnly>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      disabled={isDeleting}
-                      className="settings-key-revoke"
-                      onClick={() =>
-                        setPendingDelete({
-                          id: key.id,
-                          name: key.name || m.settings_api_keys_unnamed(),
-                        })
-                      }
-                    >
-                      {m.settings_api_keys_delete()}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                  <div role="cell" className="key-cell">
+                    <code>{key.start ? `${key.start}…` : "—"}</code>
+                  </div>
+                  <div role="cell" className="key-cell">
+                    <ClientOnly fallback="—">{created}</ClientOnly>
+                  </div>
+                  <div role="cell" className="key-cell">
+                    <ClientOnly fallback="—">{lastUsed}</ClientOnly>
+                  </div>
+                  <div role="cell" className="key-actions">
+                    {paired ? (
+                      <Link
+                        to="/admin/access/agent-skill"
+                        className="key-manage text-link"
+                      >
+                        {m.settings_api_keys_manage_paired()}
+                      </Link>
+                    ) : (
+                      <ActionMenu
+                        label={m.settings_api_keys_row_actions({ name })}
+                        placement="bottom-end"
+                        disabled={isDeleting}
+                        items={[
+                          {
+                            label: m.settings_api_keys_delete(),
+                            icon: Trash2,
+                            danger: true,
+                            onSelect: () =>
+                              setPendingDelete({ id: key.id, name }),
+                          },
+                        ]}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
-      <footer className="settings-key-footer">
-        <p>
-          {m.settings_api_keys_created_hint()}
-          <br />
-          {m.settings_design_immediate()}
+      {isLoading || isError || keys.length === 0 ? null : (
+        <p className="key-count">
+          {m.settings_design_key_count({ count: keys.length })}
         </p>
-        <span>
-          {isLoading || isError
-            ? "—"
-            : m.settings_design_key_count({ count: keys.length })}
-        </span>
-      </footer>
+      )}
       <ClientOnly>
         <FuwariModal
           open={open}
@@ -169,20 +243,16 @@ export function ApiKeySettingsSection() {
                 <p className="text-sm fuwari-text-50">
                   {m.settings_api_keys_created_hint()}
                 </p>
-                <code className="block break-all rounded-xl bg-(--fuwari-btn-regular-bg) p-4 text-sm">
+                <code className="block break-all rounded-xl bg-(--admin-sunken) p-4 text-sm shadow-[inset_0_0_0_1px_var(--admin-line)]">
                   {revealedKey}
                 </code>
                 <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    className="settings-button fuwari-btn-regular"
-                    onClick={close}
-                  >
+                  <Button variant="outline" onClick={close}>
                     {m.settings_api_keys_dismiss()}
-                  </button>
-                  <button
-                    type="button"
-                    className="settings-button fuwari-btn-primary"
+                  </Button>
+                  <Button
+                    variant="ink"
+                    icon={<Copy size={16} />}
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(revealedKey);
@@ -192,9 +262,8 @@ export function ApiKeySettingsSection() {
                       }
                     }}
                   >
-                    <Copy size={16} />
                     {m.settings_api_keys_copy()}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -205,37 +274,32 @@ export function ApiKeySettingsSection() {
                   void create();
                 }}
               >
-                <label className="grid gap-2 text-sm fuwari-text-75">
-                  {m.settings_api_keys_name_label()}
-                  <input
+                <FormField label={m.settings_api_keys_name_label()}>
+                  <Input
                     ref={inputRef}
                     value={name}
                     disabled={isCreating}
                     maxLength={32}
                     onChange={(event) => setName(event.target.value)}
                     placeholder={m.settings_api_keys_name_ph()}
-                    className={SETTINGS_FIELD_CLASS}
                   />
-                </label>
+                </FormField>
                 <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
                     onClick={close}
                     disabled={isCreating}
-                    className="settings-button fuwari-btn-regular"
                   >
                     {m.common_cancel()}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="submit"
-                    disabled={!name.trim() || isCreating}
-                    className="settings-button fuwari-btn-primary"
+                    variant="ink"
+                    disabled={!name.trim()}
+                    loading={isCreating}
                   >
-                    {isCreating && (
-                      <Loader2 size={16} className="animate-spin" />
-                    )}
                     {m.settings_api_keys_create()}
-                  </button>
+                  </Button>
                 </div>
               </form>
             )}

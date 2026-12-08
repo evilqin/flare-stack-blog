@@ -4,13 +4,15 @@ import {
   resolveUmamiApiConfig,
   umamiClient,
   type UmamiApiConfig,
-} from "@/features/post-popularity/data/umami.client";
+} from "@/features/post-popularity/data/umami-api";
 import {
   buildPostPopularitySnapshot,
   getPostPopularityWindow,
   isPostPopularitySnapshotUsable,
+  isPostPopularityUnchanged,
   POST_POPULARITY_MAX_AGE_MS,
   withViewCounts,
+  type PostPopularityDailyViews,
   type PostPopularityMetric,
   type PostPopularityWindow,
   type PublishedPostPopularityRef,
@@ -40,6 +42,10 @@ type Dependencies = {
     config: UmamiApiConfig,
     window: PostPopularityWindow,
   ) => Promise<PostPopularityMetric[]>;
+  getDailyViews: (
+    config: UmamiApiConfig,
+    window: PostPopularityWindow,
+  ) => Promise<PostPopularityDailyViews[]>;
   listPublishedPosts: (db: DB) => Promise<PublishedPostPopularityRef[]>;
   readSnapshot: (env: Env) => Promise<PostPopularitySnapshot | null>;
   writeSnapshot: (env: Env, snapshot: PostPopularitySnapshot) => Promise<void>;
@@ -91,7 +97,11 @@ function toSyncStatus({
 }
 
 export function createPostPopularityService(dependencies: Dependencies) {
-  async function getStatus(context: BaseContext) {
+  /** The sync status together with the snapshot it describes, from one read. */
+  async function getStatusWithSnapshot(context: BaseContext): Promise<{
+    status: PostPopularitySyncStatus;
+    snapshot: PostPopularitySnapshot | null;
+  }> {
     const now = dependencies.now().getTime();
     const [snapshot, status] = await Promise.all([
       dependencies.readSnapshot(context.env),
@@ -106,13 +116,20 @@ export function createPostPopularityService(dependencies: Dependencies) {
       configError = errorMessage(error);
     }
 
-    return toSyncStatus({
-      configured,
-      configError,
+    return {
+      status: toSyncStatus({
+        configured,
+        configError,
+        snapshot,
+        status,
+        now,
+      }),
       snapshot,
-      status,
-      now,
-    });
+    };
+  }
+
+  async function getStatus(context: BaseContext) {
+    return (await getStatusWithSnapshot(context)).status;
   }
 
   async function sync(
@@ -121,24 +138,48 @@ export function createPostPopularityService(dependencies: Dependencies) {
     const now = dependencies.now();
     const attemptedAt = now.getTime();
     const window = getPostPopularityWindow(now);
-    const previousStatus = await dependencies.readStatus(context.env);
+    const [previousStatus, previousSnapshot] = await Promise.all([
+      dependencies.readStatus(context.env),
+      dependencies.readSnapshot(context.env),
+    ]);
     let snapshotWritten = false;
 
     try {
       const config = dependencies.resolveConfig(context.env);
-      const [metrics, posts] = await Promise.all([
+      const [metrics, posts, daily] = await Promise.all([
         dependencies.getPathMetrics(config, window),
         dependencies.listPublishedPosts(context.db),
+        // The per-day series is extra: failing to get it must not fail the sync.
+        dependencies.getDailyViews(config, window).catch((error: unknown) => {
+          console.error(
+            JSON.stringify({
+              message: "post popularity daily views failed",
+              error: errorMessage(error),
+            }),
+          );
+          return [];
+        }),
       ]);
       const snapshot = buildPostPopularitySnapshot({
         metrics,
         posts,
         window,
         syncedAt: attemptedAt,
+        daily,
       });
       await dependencies.writeSnapshot(context.env, snapshot);
       snapshotWritten = true;
-      await dependencies.invalidate(context);
+      // Skip the purge only when the last sync finished its own purge;
+      // otherwise cached pages may still show what that snapshot replaced.
+      const lastSyncCompleted =
+        previousStatus?.lastError === null &&
+        previousStatus.lastSuccessAt === previousSnapshot?.syncedAt;
+      if (
+        !lastSyncCompleted ||
+        !isPostPopularityUnchanged(previousSnapshot, snapshot, attemptedAt)
+      ) {
+        await dependencies.invalidate(context);
+      }
       const status = {
         lastAttemptAt: attemptedAt,
         lastSuccessAt: attemptedAt,
@@ -214,7 +255,13 @@ export function createPostPopularityService(dependencies: Dependencies) {
     return withViewCounts(posts, snapshot, dependencies.now().getTime());
   }
 
-  return { getStatus, sync, getPopular, attachViewCounts };
+  return {
+    getStatus,
+    getStatusWithSnapshot,
+    sync,
+    getPopular,
+    attachViewCounts,
+  };
 }
 
 export const postPopularityService = createPostPopularityService({
@@ -222,6 +269,7 @@ export const postPopularityService = createPostPopularityService({
   resolveConfig: (env) => resolveUmamiApiConfig(serverEnv(env)),
   getPathMetrics: (config, window) =>
     umamiClient.getPathMetrics(config, window),
+  getDailyViews: (config, window) => umamiClient.getDailyViews(config, window),
   listPublishedPosts: PostPopularityRepo.listPublishedPosts,
   readSnapshot: PostPopularityRepo.readSnapshot,
   writeSnapshot: PostPopularityRepo.writeSnapshot,

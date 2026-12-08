@@ -11,7 +11,12 @@ import { ArchivePost } from "./archive/archive-post";
 vi.mock("@tanstack/react-router", async () => ({
   ...(await vi.importActual("@tanstack/react-router")),
   useLoaderData: () => ({ currentYear: 2026 }),
-  useRouteContext: () => ({ siteConfig: { author: "Test author" } }),
+  useRouteContext: () => ({
+    siteConfig: {
+      author: "Test author",
+      footerNotes: [{ text: "© {year} {author}" }],
+    },
+  }),
   Link: ({ children }: { children: ReactNode }) =>
     createElement("a", null, children),
 }));
@@ -75,6 +80,9 @@ it("keeps both localized public date styles and missing-date behavior", () => {
   );
   expect(
     formatPublicPostDate(post.publishedAt, { locale: "en", monthDay: true }),
+  ).toBe("12/31");
+  expect(
+    formatPublicPostDate(post.publishedAt, { locale: "zh", monthDay: true }),
   ).toBe("12/31");
   expect(formatPublicPostDate(null)).toBe("-");
   expect(formatPublicPostDate("invalid")).toBe("-");

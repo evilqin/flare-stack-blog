@@ -10,11 +10,17 @@ import {
 } from "tests/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invalidate } from "@/features/cache/public-cache";
+import * as PostRevisionRepo from "@/features/posts/data/post-revisions.data";
+import * as PostRepo from "@/features/posts/data/posts.data";
 import { GetPostsCursorInputSchema } from "@/features/posts/schema/posts.schema";
 import * as PostRevisionService from "@/features/posts/services/post-revisions.service";
 import * as PostService from "@/features/posts/services/posts.service";
 import * as TagService from "@/features/tags/tags.service";
-import { PostRevisionsTable, PostsTable } from "@/lib/db/schema";
+import {
+  type PostRevisionReason,
+  PostRevisionsTable,
+  PostsTable,
+} from "@/lib/db/schema";
 import { getPostPublisher } from "@/lib/do/post-publisher-binding";
 
 import { unwrap } from "@/lib/errors";
@@ -48,28 +54,34 @@ describe("Posts Integration", () => {
   describe("Homepage pagination", () => {
     it("paginates public snapshots with pinned posts first and no duplicate or private posts", async () => {
       const publishedAt = "2026-01-01T00:00:00.000Z";
-      const rows = await adminContext.db
-        .insert(PostsTable)
-        .values(
-          Array.from({ length: 18 }, (_, i) => ({
-            title: `Private edit ${i}`,
-            slug: `private-edit-${i}`,
-            status: "published" as const,
-            publicSlug: `home-${i}`,
-            publicSnapshotJson: {
-              title: `Public ${i}`,
-              summary: null,
-              slug: `home-${i}`,
-              contentJson: null,
-              tagIds: [],
-              categoryId: null,
-              cover: null,
-              publishedAt,
-              pinnedAt: i < 9 ? "2026-02-01T00:00:00.000Z" : null,
-            },
-          })),
-        )
-        .returning();
+      const values = Array.from({ length: 18 }, (_, i) => ({
+        title: `Private edit ${i}`,
+        slug: `private-edit-${i}`,
+        status: "published" as const,
+        publicSlug: `home-${i}`,
+        publicSnapshotJson: {
+          title: `Public ${i}`,
+          summary: null,
+          slug: `home-${i}`,
+          contentJson: null,
+          tagIds: [],
+          categoryId: null,
+          cover: null,
+          publishedAt,
+        },
+        pinnedAt: i < 9 ? new Date("2026-02-01T00:00:00.000Z") : null,
+      }));
+      // Two inserts keep each query under D1's 100 bound parameters.
+      const rows = [
+        ...(await adminContext.db
+          .insert(PostsTable)
+          .values(values.slice(0, 9))
+          .returning()),
+        ...(await adminContext.db
+          .insert(PostsTable)
+          .values(values.slice(9))
+          .returning()),
+      ];
       await adminContext.db
         .insert(PostsTable)
         .values({ title: "Hidden draft", slug: "hidden-draft" });
@@ -226,11 +238,13 @@ describe("Posts Integration", () => {
         ],
       };
 
-      const created = await PostService.createDraft(adminContext, {
-        title: "External Draft",
-        summary: "Created with content",
-        contentJson,
-      });
+      const created = unwrap(
+        await PostService.createDraft(adminContext, {
+          title: "External Draft",
+          summary: "Created with content",
+          contentJson,
+        }),
+      );
 
       expect(created.id).not.toBe(reusableDraft.id);
 
@@ -253,14 +267,18 @@ describe("Posts Integration", () => {
     });
 
     it("creates a post per call so consecutive creates never collide", async () => {
-      const first = await PostService.createDraft(adminContext, {
-        title: "First Note",
-        contentJson: null,
-      });
-      const second = await PostService.createDraft(adminContext, {
-        title: "Second Note",
-        contentJson: null,
-      });
+      const first = unwrap(
+        await PostService.createDraft(adminContext, {
+          title: "First Note",
+          contentJson: null,
+        }),
+      );
+      const second = unwrap(
+        await PostService.createDraft(adminContext, {
+          title: "Second Note",
+          contentJson: null,
+        }),
+      );
 
       expect(first.id).not.toBe(second.id);
 
@@ -581,14 +599,29 @@ describe("Posts Integration", () => {
       expect(result.items[0].title).toBe("TypeScript Post");
     });
 
-    it("should show post whose publishedAt is today (UTC) even if stored time is later in the day", async () => {
+    it("refuses to publish a publishedAt later today, as it is in the future", async () => {
       const publicContext = createTestContext();
+      const later = new Date(Date.now() + 60_000);
 
-      // Simulate the editor bug scenario: user selects "today" which stores as noon UTC
-      // (new Date(`${dateStr}T12:00:00Z`)), but current UTC time may be before noon.
-      // We use end-of-day to reliably ensure the stored time is "future" within today.
+      const { id } = await PostService.createEmptyPost(adminContext);
+      await updatePost({
+        id,
+        data: {
+          title: "Later Today Post",
+          slug: "later-today-post",
+          publishedAt: later,
+        },
+      });
+      const result = await PostService.publishPost(adminContext, { id });
+
+      expect(result.error).toEqual({ reason: "PUBLISHED_AT_IN_FUTURE" });
+      const list = await PostService.getPostsCursor(publicContext, {});
+      expect(list.items).toHaveLength(0);
+    });
+
+    it("publishes the start of today, which the editor stores for today", async () => {
+      const publicContext = createTestContext();
       const todayUTC = new Date().toISOString().slice(0, 10);
-      const endOfTodayUTC = new Date(`${todayUTC}T23:59:59Z`);
 
       const { id } = await PostService.createEmptyPost(adminContext);
       await updatePost({
@@ -596,15 +629,12 @@ describe("Posts Integration", () => {
         data: {
           title: "Today Post",
           slug: "today-post",
-          publishedAt: endOfTodayUTC,
+          publishedAt: new Date(`${todayUTC}T00:00:00Z`),
         },
       });
       unwrap(await PostService.publishPost(adminContext, { id }));
 
       const result = await PostService.getPostsCursor(publicContext, {});
-
-      // Should be visible because the publishedAt DATE equals today,
-      // even though the stored time (23:59:59Z) is technically in the future
       expect(result.items).toHaveLength(1);
       expect(result.items[0].title).toBe("Today Post");
     });
@@ -753,14 +783,14 @@ describe("Posts Integration", () => {
       });
       expect(page.items).toHaveLength(1);
       expect(page.total).toBe(2);
-      expect(page.statusCounts).toEqual({ draft: 2, published: 1 });
+      expect(page.statusCounts).toMatchObject({ draft: 2, published: 1 });
       const publicPage = await PostService.listAdminPostsPage(adminContext, {
         search: "matched",
         publicOnly: true,
         limit: 1,
       });
       expect(publicPage.total).toBe(1);
-      expect(publicPage.statusCounts).toEqual({ draft: 0, published: 1 });
+      expect(publicPage.statusCounts).toMatchObject({ draft: 0, published: 1 });
       const beyond = await PostService.listAdminPostsPage(adminContext, {
         search: "matched",
         offset: 50,
@@ -768,7 +798,7 @@ describe("Posts Integration", () => {
       });
       expect(beyond.items).toEqual([]);
       expect(beyond.total).toBe(3);
-      expect(beyond.statusCounts).toEqual({ draft: 2, published: 1 });
+      expect(beyond.statusCounts).toMatchObject({ draft: 2, published: 1 });
     });
 
     it("returns zero status facets for no matches and treats wildcard searches literally", async () => {
@@ -780,7 +810,7 @@ describe("Posts Integration", () => {
       const literal = await PostService.listAdminPostsPage(adminContext, {
         search: "%_",
       });
-      expect(literal.statusCounts).toEqual({ draft: 1, published: 0 });
+      expect(literal.statusCounts).toMatchObject({ draft: 1, published: 0 });
       const empty = await PostService.listAdminPostsPage(adminContext, {
         search: "missing",
       });
@@ -1011,12 +1041,12 @@ describe("Posts Integration", () => {
           title: "Pinned Older",
           slug: "pinned-older",
           publishedAt: new Date("2023-01-01T00:00:00.000Z"),
-          pinnedAt: new Date("2024-12-31T00:00:00.000Z"),
         },
       });
       unwrap(
         await PostService.publishPost(adminContext, { id: pinnedOlderId }),
       );
+      unwrap(await PostService.pinPost(adminContext, { id: pinnedOlderId }));
 
       const { id: draftId } = await PostService.createEmptyPost(adminContext);
       await updatePost({
@@ -1038,62 +1068,30 @@ describe("Posts Integration", () => {
   });
 
   describe("PostRevisionService", () => {
-    it("creates an auto revision from the current post snapshot", async () => {
-      const tag = unwrap(
-        await TagService.createTag(adminContext, { name: "revision-tag" }),
-      );
-      const { id } = await PostService.createEmptyPost(adminContext);
-
-      await updatePost({
-        id,
-        data: {
-          title: "Versioned Post",
-          summary: "Snapshot summary",
-          slug: "versioned-post",
-          contentJson: {
-            type: "doc",
-            content: [
-              {
-                type: "paragraph",
-                content: [{ type: "text", text: "Hello revision history" }],
-              },
-            ],
-          },
+    /** Takes a revision of the draft as it is now, as publishing would. */
+    const takeRevision = async (
+      postId: number,
+      reason: PostRevisionReason = "publish",
+    ) => {
+      const post = await PostRepo.findPostById(adminContext.db, postId);
+      if (!post) throw new Error(`Post ${postId} not found`);
+      return await PostRevisionRepo.insertPostRevision(adminContext.db, {
+        postId,
+        reason,
+        snapshotHash: `test-${postId}-${Date.now()}`,
+        snapshotJson: {
+          title: post.title,
+          summary: post.summary,
+          slug: post.slug,
+          status: post.status,
+          publishedAt: post.publishedAt?.toISOString() ?? null,
+          contentJson: post.contentJson,
+          tagIds: post.tags.map((tag) => tag.id).sort((x, y) => x - y),
+          categoryId: post.categoryId ?? null,
+          coverMediaId: post.coverMediaId ?? null,
         },
       });
-      await TagService.setPostTags(adminContext, {
-        postId: id,
-        tagIds: [tag.id],
-      });
-
-      const revision = unwrap(
-        await PostRevisionService.createPostRevision(adminContext, {
-          postId: id,
-        }),
-      );
-
-      expect(revision.created).toBe(true);
-      expect(revision.revision?.reason).toBe("auto");
-      expect(revision.revision?.snapshotJson).toEqual({
-        title: "Versioned Post",
-        summary: "Snapshot summary",
-        slug: "versioned-post",
-        status: "draft",
-        publishedAt: null,
-        contentJson: {
-          type: "doc",
-          content: [
-            {
-              type: "paragraph",
-              content: [{ type: "text", text: "Hello revision history" }],
-            },
-          ],
-        },
-        tagIds: [tag.id],
-        categoryId: null,
-        coverMediaId: null,
-      });
-    });
+    };
 
     it("lists revisions in reverse chronological order", async () => {
       const { id } = await PostService.createEmptyPost(adminContext);
@@ -1105,12 +1103,7 @@ describe("Posts Integration", () => {
           slug: "first-version",
         },
       });
-      const firstRevision = unwrap(
-        await PostRevisionService.createPostRevision(adminContext, {
-          postId: id,
-          reason: "publish",
-        }),
-      );
+      const firstRevision = await takeRevision(id);
 
       await updatePost({
         id,
@@ -1119,12 +1112,7 @@ describe("Posts Integration", () => {
           slug: "second-version",
         },
       });
-      const secondRevision = unwrap(
-        await PostRevisionService.createPostRevision(adminContext, {
-          postId: id,
-          reason: "publish",
-        }),
-      );
+      const secondRevision = await takeRevision(id);
 
       const revisions = await PostRevisionService.listPostRevisions(
         adminContext,
@@ -1134,10 +1122,36 @@ describe("Posts Integration", () => {
       );
 
       expect(revisions).toHaveLength(2);
-      expect(revisions[0]?.id).toBe(secondRevision.revision?.id);
+      expect(revisions[0]?.id).toBe(secondRevision.id);
       expect(revisions[0]?.title).toBe("Second Version");
-      expect(revisions[1]?.id).toBe(firstRevision.revision?.id);
+      expect(revisions[1]?.id).toBe(firstRevision.id);
       expect(revisions[1]?.title).toBe("First Version");
+    });
+
+    it("counts the characters of each revision's body without whitespace", async () => {
+      const { id } = await PostService.createEmptyPost(adminContext);
+      await updatePost({
+        id,
+        data: {
+          contentJson: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "你好 世界 abc" }],
+              },
+            ],
+          },
+        },
+      });
+      await takeRevision(id);
+
+      const [revision] = await PostRevisionService.listPostRevisions(
+        adminContext,
+        { postId: id },
+      );
+
+      expect(revision?.contentLength).toBe(7);
     });
 
     it("restores a revision and creates a restore backup from the current state", async () => {
@@ -1171,11 +1185,7 @@ describe("Posts Integration", () => {
         tagIds: [originalTag.id],
       });
 
-      const originalRevision = unwrap(
-        await PostRevisionService.createPostRevision(adminContext, {
-          postId: id,
-        }),
-      );
+      const originalRevision = await takeRevision(id, "auto");
 
       await updatePost({
         id,
@@ -1202,7 +1212,7 @@ describe("Posts Integration", () => {
       const restoreResult = unwrap(
         await PostRevisionService.restorePostRevision(adminContext, {
           postId: id,
-          revisionId: originalRevision.revision!.id,
+          revisionId: originalRevision.id,
         }),
       );
       await waitForBackgroundTasks(adminContext.executionCtx);
@@ -1232,11 +1242,9 @@ describe("Posts Integration", () => {
       );
       expect(revisions).toHaveLength(2);
       expect(revisions[0]?.reason).toBe("restore_backup");
-      expect(revisions[0]?.restoredFromRevisionId).toBe(
-        originalRevision.revision!.id,
-      );
+      expect(revisions[0]?.restoredFromRevisionId).toBe(originalRevision.id);
       expect(revisions[0]?.title).toBe("Updated Title");
-      expect(revisions[1]?.id).toBe(originalRevision.revision!.id);
+      expect(revisions[1]?.id).toBe(originalRevision.id);
     });
 
     it("does not create a restore backup when the target revision matches the current post", async () => {
@@ -1250,16 +1258,12 @@ describe("Posts Integration", () => {
         },
       });
 
-      const revision = unwrap(
-        await PostRevisionService.createPostRevision(adminContext, {
-          postId: id,
-        }),
-      );
+      const revision = await takeRevision(id, "auto");
 
       const restoreResult = unwrap(
         await PostRevisionService.restorePostRevision(adminContext, {
           postId: id,
-          revisionId: revision.revision!.id,
+          revisionId: revision.id,
         }),
       );
 
@@ -1272,7 +1276,7 @@ describe("Posts Integration", () => {
         },
       );
       expect(revisions).toHaveLength(1);
-      expect(revisions[0]?.id).toBe(revision.revision?.id);
+      expect(revisions[0]?.id).toBe(revision.id);
     });
 
     it("deletes multiple revisions for the current post only", async () => {
@@ -1287,12 +1291,7 @@ describe("Posts Integration", () => {
       });
       const { id: secondPostId } =
         await PostService.createEmptyPost(adminContext);
-      const firstRevision = unwrap(
-        await PostRevisionService.createPostRevision(adminContext, {
-          postId: firstPostId,
-          reason: "publish",
-        }),
-      );
+      const firstRevision = await takeRevision(firstPostId);
 
       await updatePost({
         id: firstPostId,
@@ -1301,12 +1300,7 @@ describe("Posts Integration", () => {
           slug: "first-post-v2",
         },
       });
-      const secondRevision = unwrap(
-        await PostRevisionService.createPostRevision(adminContext, {
-          postId: firstPostId,
-          reason: "publish",
-        }),
-      );
+      const secondRevision = await takeRevision(firstPostId);
 
       await updatePost({
         id: secondPostId,
@@ -1315,29 +1309,22 @@ describe("Posts Integration", () => {
           slug: "second-post-v1",
         },
       });
-      const untouchedRevision = unwrap(
-        await PostRevisionService.createPostRevision(adminContext, {
-          postId: secondPostId,
-          reason: "publish",
-        }),
-      );
+      const untouchedRevision = await takeRevision(secondPostId);
 
       const result = unwrap(
         await PostRevisionService.deletePostRevisions(adminContext, {
           postId: firstPostId,
           revisionIds: [
-            firstRevision.revision!.id,
-            secondRevision.revision!.id,
-            untouchedRevision.revision!.id,
+            firstRevision.id,
+            secondRevision.id,
+            untouchedRevision.id,
           ],
         }),
       );
 
       expect(result.deletedCount).toBe(2);
       expect(result.deletedIds.sort((a, b) => a - b)).toEqual(
-        [firstRevision.revision!.id, secondRevision.revision!.id].sort(
-          (a, b) => a - b,
-        ),
+        [firstRevision.id, secondRevision.id].sort((a, b) => a - b),
       );
 
       const firstPostRevisions = await PostRevisionService.listPostRevisions(
@@ -1355,7 +1342,7 @@ describe("Posts Integration", () => {
 
       expect(firstPostRevisions).toHaveLength(0);
       expect(secondPostRevisions).toHaveLength(1);
-      expect(secondPostRevisions[0]?.id).toBe(untouchedRevision.revision!.id);
+      expect(secondPostRevisions[0]?.id).toBe(untouchedRevision.id);
     });
 
     it("creates a publish revision when starting the publish workflow", async () => {

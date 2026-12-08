@@ -1,5 +1,6 @@
 import { useLayoutEffect, useId, useRef, useState } from "react";
 import { CommentBody } from "@/features/comments/components/comment-body";
+import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
 export function ExpandableContent({
@@ -50,20 +51,21 @@ export function ExpandableContent({
         <div ref={contentRef} className="comment-body-text">
           <CommentBody
             content={content}
-            linkClassName="underline underline-offset-4 decoration-(--fuwari-primary)/40 hover:decoration-(--fuwari-primary) text-(--fuwari-primary) transition-all duration-300 break-all"
+            linkClassName="underline underline-offset-4 decoration-(--theme-accent)/40 hover:decoration-(--theme-accent) text-(--theme-accent) transition-all duration-300 break-all"
           />
         </div>
       </div>
       {size && size.full > size.collapsed + 1 && (
-        <button
-          type="button"
+        <Button
+          variant="text"
+          size="sm"
           className="comment-thread-toggle"
           aria-expanded={expanded}
           aria-controls={id}
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded ? m.common_collapse() : m.common_expand_all()}
-        </button>
+        </Button>
       )}
     </div>
   );

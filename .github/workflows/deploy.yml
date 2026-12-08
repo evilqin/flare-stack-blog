@@ -141,6 +141,13 @@ jobs:
       # either record a D1 Time Travel bookmark here
       # (`bunx cf d1 time-travel get-bookmark "$D1_DATABASE_ID"`) or drop
       # `search_documents_fts` + its triggers, export, then recreate them.
+      # Migrations 0022–0034 are applied by `bun run deploy`; some rewrite
+      # existing rows (0023 deletes password credentials, 0029 merges duplicate
+      # tags/categories, 0033 rebuilds comments). Record a Time Travel bookmark
+      # first so the database can be restored if an upgrade goes wrong.
+      - name: Record D1 Time Travel bookmark
+        run: bunx cf d1 time-travel get-bookmark "$D1_DATABASE_ID"
+
       - name: Deploy to Cloudflare Workers
         run: |
           bunx cf workers secrets bulk --worker "$WORKER_NAME" --file secrets.json

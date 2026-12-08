@@ -1,52 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Turnstile, useTurnstile } from "@/components/common/turnstile";
-import { ForgotPasswordPage } from "@/features/auth/components/forgot-password-page";
-import { useForgotPasswordForm } from "@/features/auth/hooks";
-import { m } from "@/paraglide/messages";
+import { legacyAuthSearchSchema } from "@/features/auth/auth-search";
 
+// Passwords are gone, so this old entry point leads to the one sign-in page.
 export const Route = createFileRoute("/_public/_auth/forgot-password")({
-  beforeLoad: ({ context }) => {
-    if (!context.isEmailConfigured) {
-      throw redirect({ to: "/login" });
-    }
+  validateSearch: legacyAuthSearchSchema,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/login", search: { redirectTo: search.redirectTo } });
   },
-  component: RouteComponent,
-  head: () => ({
-    meta: [
-      {
-        title: m.forgot_password_title(),
-      },
-    ],
-  }),
 });
-
-function RouteComponent() {
-  const {
-    isPending: turnstilePending,
-    token: turnstileToken,
-    reset: resetTurnstile,
-    turnstileProps,
-  } = useTurnstile("forgot-password");
-
-  const forgotPasswordForm = useForgotPasswordForm({
-    turnstileToken,
-    turnstilePending,
-    resetTurnstile,
-  });
-
-  const turnstileElement = (
-    <div className="flex justify-center">
-      <Turnstile {...turnstileProps} />
-    </div>
-  );
-
-  return (
-    <ForgotPasswordPage
-      forgotPasswordForm={{
-        ...forgotPasswordForm,
-        turnstilePending,
-      }}
-      turnstileElement={turnstileElement}
-    />
-  );
-}

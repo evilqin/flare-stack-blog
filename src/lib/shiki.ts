@@ -16,13 +16,22 @@ async function getHighlighter() {
       // critical client bundle. Public pages render pre-highlighted HTML from
       // the server and never call getHighlighter; only the admin editor and
       // server-side processing do, at which point this chunk loads on demand.
-      const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, viteDark, viteLight] =
-        await Promise.all([
-          import("shiki/core"),
-          import("shiki/engine/javascript"),
-          import("shiki/themes/vitesse-dark.mjs"),
-          import("shiki/themes/vitesse-light.mjs"),
-        ]);
+      const [
+        { createHighlighterCore },
+        { createJavaScriptRegexEngine },
+        viteDarkModule,
+        viteLightModule,
+      ] = await Promise.all([
+        import("shiki/core"),
+        import("shiki/engine/javascript"),
+        import("shiki/themes/vitesse-dark.mjs"),
+        import("shiki/themes/vitesse-light.mjs"),
+      ]);
+
+      // A dynamic import yields a module namespace in native ESM (Vitest's
+      // node run) and the value itself under Vite's bundler. Handle both.
+      const viteDark = viteDarkModule.default ?? viteDarkModule;
+      const viteLight = viteLightModule.default ?? viteLightModule;
 
       // Customizing the background color of vitesse-dark to remove the greenish tint
       // using Zinc-900 (#18181b) to match the dark mode UI

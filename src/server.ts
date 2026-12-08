@@ -3,13 +3,14 @@ import handler from "@tanstack/react-start/server-entry";
 import { applyWorkersCachePurge } from "@/features/cache/workers-cache";
 import {
   applyWorkersCachePolicy,
-  workersCacheKey,
+  workersCacheRoute,
   type WorkersCachePurgeTarget,
 } from "@/features/cache/workers-cache-policy";
-import { resolveUmamiApiConfig } from "@/features/post-popularity/data/umami.client";
+import { resolveUmamiApiConfig } from "@/features/post-popularity/data/umami-api";
 import { postPopularityService } from "@/features/post-popularity/service/post-popularity.service";
 import { getDb } from "@/lib/db";
 import { serverEnv } from "@/lib/env/server.env";
+import { isRoutedPath, probeNotFoundResponse } from "@/lib/probe-404";
 import { handleQueueBatch } from "@/lib/queue/queue.handler";
 import { applySecurityHeaders } from "@/lib/security/security-headers";
 import {
@@ -62,9 +63,19 @@ export class App extends WorkerEntrypoint<Env, AppProps> {
 
 export default {
   async fetch(request, _env, ctx) {
+    // Scanner probes would each cost an SSR render, so answer them here.
+    if (!isRoutedPath(new URL(request.url).pathname)) {
+      return probeNotFoundResponse(request);
+    }
     const locale = extractLocaleFromRequest(request);
-    return ctx.exports.App({ props: { locale } }).fetch(request, {
-      cf: { cacheKey: workersCacheKey(request.url) },
+    const app = ctx.exports.App({ props: { locale } });
+    const route = workersCacheRoute(request, __BUILD_ID__);
+    if (route.cache === "bypass") {
+      // A Theme preview: neither read from the cache nor stored in it.
+      return app.fetch(route.request, { cache: "no-store" });
+    }
+    return app.fetch(route.request, {
+      cf: { cacheKey: route.cacheKey },
     });
   },
   async queue(batch, env, ctx) {

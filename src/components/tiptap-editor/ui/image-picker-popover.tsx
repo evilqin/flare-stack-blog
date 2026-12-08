@@ -1,27 +1,14 @@
 import type { Editor } from "@tiptap/react";
-import { CheckCheck, CornerDownLeft, Loader2, Upload } from "lucide-react";
-import type { KeyboardEvent } from "react";
-import { useEffect, useId, useRef, useState } from "react";
-import { IconButton } from "@/components/ui/icon-button";
-import { MediaPickerGrid } from "@/features/media/components/media-library/components";
-import {
-  useMediaPicker,
-  useMediaUrlImport,
-} from "@/features/media/components/media-library/hooks";
+import { CheckCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ImageSourcePicker } from "@/features/media/components/media-library/components";
+import type { ImageSourceTab } from "@/features/media/components/media-library/components/image-source-picker";
+import { useMediaPicker } from "@/features/media/components/media-library/hooks";
 import type { MediaAsset } from "@/features/media/components/media-library/types";
-import { ACCEPTED_IMAGE_TYPES } from "@/features/media/media.schema";
 import { useImagePicker } from "@/features/posts/editor/extensions/image-placeholder";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { EditorPopover } from "./editor-popover";
-
-const TABS = [
-  { id: "upload", label: m.editor_image_tab_upload },
-  { id: "link", label: m.editor_image_tab_link },
-  { id: "library", label: m.editor_image_tab_library },
-] as const;
-
-type Tab = (typeof TABS)[number]["id"];
 
 /**
  * The image picker below an image placeholder: upload a file, import an
@@ -32,9 +19,8 @@ type Tab = (typeof TABS)[number]["id"];
 export function ImagePickerPopover({ editor }: { editor: Editor | null }) {
   const target = useImagePicker(editor);
   const open = target !== null;
-  const [tab, setTab] = useState<Tab>("upload");
-  const tabRefs = useRef(new Map<Tab, HTMLButtonElement>());
-  const id = useId();
+  const [tab, setTab] = useState<ImageSourceTab>("upload");
+  const tabsRef = useRef<HTMLDivElement>(null);
   const library = useMediaPicker(open);
 
   // Opt-in batch mode. Upstream's default is click-a-tile-to-fill; the toggle
@@ -108,189 +94,69 @@ export function ImagePickerPopover({ editor }: { editor: Editor | null }) {
     }
   };
 
-  const onTabKeyDown = (event: KeyboardEvent) => {
-    const step =
-      event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const index = TABS.findIndex((item) => item.id === tab);
-    const next = TABS[(index + step + TABS.length) % TABS.length].id;
-    setTab(next);
-    tabRefs.current.get(next)?.focus();
-  };
-
   return (
     <EditorPopover
       editor={editor}
       open={open}
       anchor={target}
       onClose={() => editor?.commands.closeImagePicker()}
-      initialFocus={() => tabRefs.current.get(tab) ?? null}
+      initialFocus={() =>
+        tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]') ??
+        null
+      }
       role="dialog"
       aria-label={m.editor_image_picker_title()}
       className="flex w-96 max-w-[calc(100vw-1rem)] flex-col gap-2 p-2"
     >
-      <div role="tablist" className="flex gap-1" onKeyDown={onTabKeyDown}>
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            ref={(element) => {
-              if (element) tabRefs.current.set(item.id, element);
-              else tabRefs.current.delete(item.id);
-            }}
-            type="button"
-            role="tab"
-            id={`${id}-${item.id}-tab`}
-            aria-selected={tab === item.id}
-            aria-controls={`${id}-${item.id}-panel`}
-            tabIndex={tab === item.id ? 0 : -1}
-            onClick={() => setTab(item.id)}
-            className={cn(
-              "h-8 rounded-lg px-3 text-sm font-medium transition-colors",
-              tab === item.id
-                ? "bg-(--fuwari-btn-regular-bg) text-(--fuwari-primary)"
-                : "fuwari-text-50 hover:bg-(--fuwari-btn-plain-bg-hover) hover:text-(--fuwari-primary)",
-            )}
-          >
-            {item.label()}
-          </button>
-        ))}
-      </div>
-      <div
-        role="tabpanel"
-        id={`${id}-${tab}-panel`}
-        aria-labelledby={`${id}-${tab}-tab`}
-      >
-        {tab === "upload" ? (
-          <UploadPanel
-            onFile={(file) => editor?.commands.uploadImageToPlaceholder(file)}
-          />
-        ) : tab === "link" ? (
-          <LinkPanel known={library.mediaItems} onImport={fill} />
-        ) : (
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-end px-1">
+      <ImageSourcePicker
+        tabsRef={tabsRef}
+        tab={tab}
+        onTabChange={setTab}
+        library={library}
+        onFiles={([file]) => editor?.commands.uploadImageToPlaceholder(file)}
+        onSelect={multi ? toggle : fill}
+        selectedKeys={
+          multi ? new Set(picked.map((item) => item.key)) : undefined
+        }
+        libraryHeader={
+          <div className="flex justify-end px-1">
+            <button
+              type="button"
+              aria-pressed={multi}
+              onClick={() => {
+                setMulti((value) => !value);
+                setPicked([]);
+              }}
+              className={cn(
+                "flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors",
+                multi
+                  ? "bg-(--fuwari-btn-regular-bg) text-(--fuwari-primary)"
+                  : "fuwari-text-50 hover:bg-(--fuwari-btn-plain-bg-hover) hover:text-(--fuwari-primary)",
+              )}
+            >
+              <CheckCheck size={13} />
+              {m.editor_insert_multi_toggle()}
+            </button>
+          </div>
+        }
+        libraryFooter={
+          multi ? (
+            <div className="flex items-center justify-between gap-3 border-t border-(--fuwari-input-border) px-1 pt-2">
+              <span className="text-xs fuwari-text-50">
+                {m.editor_insert_picked({ count: picked.length })}
+              </span>
               <button
                 type="button"
-                aria-pressed={multi}
-                onClick={() => {
-                  setMulti((value) => !value);
-                  setPicked([]);
-                }}
-                className={cn(
-                  "flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors",
-                  multi
-                    ? "bg-(--fuwari-btn-regular-bg) text-(--fuwari-primary)"
-                    : "fuwari-text-50 hover:bg-(--fuwari-btn-plain-bg-hover) hover:text-(--fuwari-primary)",
-                )}
+                disabled={picked.length === 0}
+                onClick={commitMany}
+                className="fuwari-btn-primary h-8 rounded-lg px-3 text-sm font-medium disabled:opacity-50"
               >
-                <CheckCheck size={13} />
-                {m.editor_insert_multi_toggle()}
+                {m.editor_insert_confirm()}
               </button>
             </div>
-            <div className="max-h-72 overflow-y-auto p-1 custom-scrollbar">
-              <MediaPickerGrid
-                picker={library}
-                onSelect={multi ? toggle : fill}
-                columnsClassName="grid-cols-3"
-                selectedKeys={
-                  multi ? new Set(picked.map((item) => item.key)) : undefined
-                }
-              />
-            </div>
-            {multi ? (
-              <div className="flex items-center justify-between gap-3 border-t border-(--fuwari-input-border) px-1 pt-2">
-                <span className="text-xs fuwari-text-50">
-                  {m.editor_insert_picked({ count: picked.length })}
-                </span>
-                <button
-                  type="button"
-                  disabled={picked.length === 0}
-                  onClick={commitMany}
-                  className="fuwari-btn-primary h-8 rounded-lg px-3 text-sm font-medium disabled:opacity-50"
-                >
-                  {m.editor_insert_confirm()}
-                </button>
-              </div>
-            ) : null}
-          </div>
-        )}
-      </div>
+          ) : null
+        }
+      />
     </EditorPopover>
-  );
-}
-
-function UploadPanel({ onFile }: { onFile: (file: File) => void }) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => fileRef.current?.click()}
-        className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-(--fuwari-input-border) px-4 py-8 text-sm fuwari-text-50 transition-colors hover:border-(--fuwari-primary) hover:text-(--fuwari-primary)"
-      >
-        <Upload size={18} />
-        {m.editor_image_upload_choose()}
-      </button>
-      <input
-        ref={fileRef}
-        type="file"
-        accept={ACCEPTED_IMAGE_TYPES.join(",")}
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) onFile(file);
-        }}
-      />
-    </>
-  );
-}
-
-function LinkPanel({
-  known,
-  onImport,
-}: {
-  known: ReadonlyArray<MediaAsset>;
-  onImport: (asset: MediaAsset) => void;
-}) {
-  const [url, setUrl] = useState("");
-  const { importUrl, importing } = useMediaUrlImport(known);
-
-  const submit = async () => {
-    if (importing) return;
-    const asset = await importUrl(url);
-    if (asset) onImport(asset);
-  };
-
-  return (
-    <div className="flex items-center gap-1">
-      <input
-        type="text"
-        inputMode="url"
-        value={url}
-        onChange={(event) => setUrl(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          void submit();
-        }}
-        aria-label={m.editor_image_url()}
-        placeholder="https://"
-        disabled={importing}
-        className="h-8 min-w-0 flex-1 rounded-lg bg-transparent px-2 text-sm fuwari-text-90 outline-none placeholder:fuwari-text-30"
-      />
-      <IconButton
-        label={m.editor_image_import()}
-        onClick={() => void submit()}
-        disabled={importing || !url.trim()}
-      >
-        {importing ? (
-          <Loader2 size={14} className="animate-spin" />
-        ) : (
-          <CornerDownLeft size={14} />
-        )}
-      </IconButton>
-    </div>
   );
 }

@@ -3,7 +3,7 @@
 This repository is my fork of [du2333/flare-stack-blog](https://github.com/du2333/flare-stack-blog)
 (GPL-3.0). Upstream is the product; this fork is the deployment I actually run.
 
-As of 2026-10-11 I have **89 commits** on the default branch, on top of every
+As of 2026-12-08 I have **91 commits** on the default branch, on top of every
 upstream release merged so far (v2.0.1 → v3.1.0 → v3.3.0). Everything below is work
 I did on top of upstream.
 

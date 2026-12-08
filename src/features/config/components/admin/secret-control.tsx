@@ -1,20 +1,28 @@
-import { SettingsDisclosure } from "./settings-disclosure";
-import { Eye, EyeOff } from "lucide-react";
+import { LockKeyhole, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
+import { Button } from "@/components/ui/button";
 import ConfirmationModal from "@/components/ui/confirmation-modal";
+import { IconButton } from "@/components/ui/icon-button";
+import { PasswordInput } from "@/components/ui/password-input";
 import type { ConfigFormValues } from "./config-editing";
-import { SETTINGS_FIELD_CLASS } from "./settings-pages";
 import { m } from "@/paraglide/messages";
 
 export function SecretControl({
   kind,
   stored,
-  label,
+  canGenerate = false,
+  ...inputProps
 }: {
   kind: "email" | "webhook";
   stored: boolean;
-  label: string;
+  /** Offers a random value, for a signing key the admin makes up. */
+  canGenerate?: boolean;
+  id?: string;
+  "aria-invalid"?: boolean;
+  "aria-required"?: boolean;
+  "aria-describedby"?: string;
 }) {
   const { watch, setValue } = useFormContext<ConfigFormValues>();
   const name =
@@ -24,7 +32,6 @@ export function SecretControl({
   const value = watch(name) ?? "";
   const cleared = watch(clearName);
   const [editing, setEditing] = useState(false);
-  const [visible, setVisible] = useState(false);
   const [removing, setRemoving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -32,90 +39,101 @@ export function SecretControl({
     if (editing) inputRef.current?.focus();
   }, [editing]);
   useEffect(() => {
-    if (!value && !cleared) {
-      setEditing(false);
-      setVisible(false);
-    }
+    if (!value && !cleared) setEditing(false);
   }, [value, cleared]);
   const showInput = !stored || editing || !!value;
+  // One entry for everything done to a saved credential.
+  const actions: Array<ActionMenuItem> =
+    stored && !cleared
+      ? [
+          ...(showInput
+            ? []
+            : [
+                {
+                  label: m.settings_design_replace_secret(),
+                  onSelect: () => setEditing(true),
+                },
+              ]),
+          {
+            label: m.settings_design_remove_secret(),
+            danger: true,
+            onSelect: (trigger: HTMLButtonElement) => {
+              triggerRef.current = trigger;
+              setRemoving(true);
+            },
+          },
+        ]
+      : [];
   return (
     <div className="settings-secret">
-      {cleared ? (
-        <p>{m.settings_design_secret_removed()}</p>
-      ) : showInput ? (
-        <div className="settings-secret-input">
-          <input
-            ref={inputRef}
-            aria-label={label}
-            value={value}
-            autoComplete="new-password"
-            type={visible ? "text" : "password"}
-            onChange={(event) =>
-              setValue(name, event.target.value, { shouldDirty: true })
-            }
-            className={SETTINGS_FIELD_CLASS}
-          />
-          <button
-            type="button"
-            onClick={() => setVisible((current) => !current)}
-            aria-label={
-              visible
-                ? m.settings_design_hide_secret()
-                : m.settings_design_show_secret()
-            }
-          >
-            {visible ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        </div>
-      ) : (
-        <div className="settings-secret-summary">
-          <span>{m.settings_design_secret_configured()}</span>
-          <button
-            ref={triggerRef}
-            type="button"
-            className="settings-text-action"
-            onClick={() => setEditing(true)}
-          >
-            {m.settings_design_replace_secret()}
-          </button>
-        </div>
-      )}
+      <div className="settings-secret-row">
+        {cleared ? (
+          <p className="settings-secret-summary">
+            {m.settings_design_secret_removed()}
+          </p>
+        ) : showInput ? (
+          <>
+            <PasswordInput
+              {...inputProps}
+              ref={inputRef}
+              secret
+              value={value}
+              onChange={(event) =>
+                setValue(name, event.target.value, { shouldDirty: true })
+              }
+            />
+            <ActionMenu
+              label={m.settings_design_credential_actions()}
+              items={actions}
+            />
+          </>
+        ) : (
+          // Set, and not shown: the two things to do with it are buttons
+          // beside the field, not a menu inside it.
+          <>
+            <p className="settings-secret-summary">
+              <LockKeyhole size={15} aria-hidden="true" />
+              {m.settings_design_secret_configured()}
+              <i aria-hidden="true">••••••••</i>
+            </p>
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              {m.settings_design_secret_change()}
+            </Button>
+            <IconButton
+              ref={triggerRef}
+              variant="quiet"
+              size="md"
+              tone="danger"
+              label={m.settings_design_remove_secret()}
+              onClick={() => setRemoving(true)}
+            >
+              <Trash2 size={16} />
+            </IconButton>
+          </>
+        )}
+      </div>
       {cleared && (
-        <button
-          type="button"
-          className="settings-text-action"
+        <Button
+          variant="text"
+          size="sm"
           onClick={() => {
             setValue(clearName, false, { shouldDirty: true });
             setEditing(true);
           }}
         >
           {m.settings_design_replace_secret()}
-        </button>
+        </Button>
       )}
-      {kind === "webhook" && !cleared && showInput && (
-        <button
-          type="button"
-          className="settings-text-action"
+      {canGenerate && !cleared && showInput && (
+        <Button
+          variant="text"
+          size="sm"
           onClick={() =>
             setValue(name, crypto.randomUUID(), { shouldDirty: true })
           }
         >
           {m.settings_config_secret_generate()}
-        </button>
-      )}
-      {stored && !cleared && (
-        <SettingsDisclosure
-          className="settings-secret-more"
-          title={m.settings_design_credential_actions()}
-        >
-          <button
-            type="button"
-            className="settings-text-action"
-            onClick={() => setRemoving(true)}
-          >
-            {m.settings_design_remove_secret()}
-          </button>
-        </SettingsDisclosure>
+        </Button>
       )}
       <ConfirmationModal
         isOpen={removing}

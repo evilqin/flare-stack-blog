@@ -1,56 +1,10 @@
-import {
-  createFileRoute,
-  redirect,
-  useRouteContext,
-} from "@tanstack/react-router";
-import { Turnstile, useTurnstile } from "@/components/common/turnstile";
-import { RegisterPage } from "@/features/auth/components/register-page";
-import { useRegisterForm } from "@/features/auth/hooks";
-import { m } from "@/paraglide/messages";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { legacyAuthSearchSchema } from "@/features/auth/auth-search";
 
+// Passwords are gone, so this old entry point leads to the one sign-in page.
 export const Route = createFileRoute("/_public/_auth/register")({
-  beforeLoad: ({ context }) => {
-    if (!context.isEmailConfigured) {
-      throw redirect({ to: "/login" });
-    }
+  validateSearch: legacyAuthSearchSchema,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/login", search: { redirectTo: search.redirectTo } });
   },
-  component: RouteComponent,
-  head: () => ({
-    meta: [
-      {
-        title: m.register_title(),
-      },
-    ],
-  }),
 });
-
-function RouteComponent() {
-  const { isEmailConfigured } = useRouteContext({ from: "/_public/_auth" });
-  const {
-    isPending: turnstilePending,
-    token: turnstileToken,
-    reset: resetTurnstile,
-    turnstileProps,
-  } = useTurnstile("register");
-
-  const registerForm = useRegisterForm({
-    turnstileToken,
-    turnstilePending,
-    resetTurnstile,
-    isEmailConfigured,
-  });
-
-  const turnstileElement = (
-    <div className="flex justify-center">
-      <Turnstile {...turnstileProps} />
-    </div>
-  );
-
-  return (
-    <RegisterPage
-      isEmailConfigured={isEmailConfigured}
-      registerForm={registerForm}
-      turnstileElement={turnstileElement}
-    />
-  );
-}
