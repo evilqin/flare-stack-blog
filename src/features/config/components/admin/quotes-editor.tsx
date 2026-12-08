@@ -1,8 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
-import { SETTINGS_FIELD_CLASS } from "@/features/config/components/admin/settings-pages";
+import { Input, Textarea } from "@/components/ui/input";
 import type { SystemConfig } from "@/features/config/config.schema";
-import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 function generateId() {
@@ -28,24 +27,20 @@ export function QuotesEditor() {
               <label className="block text-xs fuwari-text-50 mb-1">
                 {m.settings_quote_content()}
               </label>
-              <textarea
+              <Textarea
                 {...register(`site.quotes.${index}.content`)}
                 placeholder={m.settings_quote_content_ph()}
                 rows={3}
-                className={cn(
-                  SETTINGS_FIELD_CLASS,
-                  "h-auto min-h-20 resize-y py-2",
-                )}
+                className="min-h-20 resize-y"
               />
             </div>
             <div className="min-w-0">
               <label className="block text-xs fuwari-text-50 mb-1">
                 {m.settings_quote_author()}
               </label>
-              <input
+              <Input
                 {...register(`site.quotes.${index}.author`)}
                 placeholder={m.settings_quote_author_ph()}
-                className={SETTINGS_FIELD_CLASS}
               />
             </div>
           </div>

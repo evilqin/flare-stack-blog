@@ -2,36 +2,31 @@ import {
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { z } from "zod";
 import { siteConfigQuery, siteDomainQuery } from "@/features/config/queries";
 import {
   POSTS_PER_PAGE,
   PostsPage,
 } from "@/features/posts/components/posts-page";
+import { PostsFilterNotFound } from "@/features/posts/components/posts-filter-not-found";
 import { PostsPageSkeleton } from "@/features/posts/components/posts-page-skeleton";
 import { categoriesQueryOptions } from "@/features/categories/queries";
 import { postsInfiniteQueryOptions } from "@/features/posts/queries";
 import {
-  PostCategoryNameSchema,
-  PostTagNameSchema,
-} from "@/features/posts/schema/posts.schema";
-import { withTagFilter } from "@/features/posts/utils/post-public-search";
+  findMissingPublicFilter,
+  postsPublicSearchSchema,
+  resolvePublicName,
+  withTagFilter,
+} from "@/features/posts/utils/post-public-search";
 import { tagsQueryOptions } from "@/features/tags/queries";
 import { buildCanonicalUrl, canonicalLink } from "@/lib/seo";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/_public/posts")({
-  validateSearch: z.object({
-    tagName: PostTagNameSchema,
-    categoryName: PostCategoryNameSchema,
-    uncategorized: z
-      .union([z.boolean(), z.literal("true"), z.literal("false")])
-      .transform((value) => value === true || value === "true")
-      .optional(),
-  }),
+  validateSearch: postsPublicSearchSchema,
   component: RouteComponent,
+  notFoundComponent: PostsFilterNotFound,
   pendingComponent: PostsSkeleton,
   loaderDeps: ({ search }) => ({
     tagName: search.tagName,
@@ -39,27 +34,49 @@ export const Route = createFileRoute("/_public/posts")({
     uncategorized: search.uncategorized,
   }),
   loader: async ({ context, deps }) => {
-    const [, , , domain, siteConfig] = await Promise.all([
-      context.queryClient.prefetchInfiniteQuery(
-        postsInfiniteQueryOptions({
-          tagName: deps.tagName,
-          categoryName: deps.categoryName,
-          uncategorized: deps.uncategorized,
-          limit: POSTS_PER_PAGE,
-        }),
-      ),
-      context.queryClient.prefetchQuery(tagsQueryOptions),
-      context.queryClient.prefetchQuery(categoriesQueryOptions),
+    const [tags, categories, domain, siteConfig] = await Promise.all([
+      context.queryClient.ensureQueryData(tagsQueryOptions),
+      context.queryClient.ensureQueryData(categoriesQueryOptions),
       context.queryClient.ensureQueryData(siteDomainQuery),
       context.queryClient.ensureQueryData(siteConfigQuery),
     ]);
 
+    // A name is addressed in any case; one that is no Tag or Category of a
+    // published post is a page that does not exist, not an empty list. The
+    // not-found page names it.
+    const tagName = resolvePublicName(
+      tags.map((tag) => tag.name),
+      deps.tagName,
+    );
+    const categoryName = deps.uncategorized
+      ? undefined
+      : resolvePublicName(
+          categories.map((category) => category.name),
+          deps.categoryName,
+        );
+    if (tagName === null || categoryName === null) {
+      throw notFound({
+        data: findMissingPublicFilter({ tagName, categoryName }, deps),
+      });
+    }
+
+    await context.queryClient.prefetchInfiniteQuery(
+      postsInfiniteQueryOptions({
+        tagName,
+        categoryName,
+        uncategorized: deps.uncategorized,
+        limit: POSTS_PER_PAGE,
+      }),
+    );
+
     return {
+      tagName,
+      categoryName,
       title: m.posts_title(),
       description: siteConfig.description,
       canonicalHref: buildCanonicalUrl(domain, "/posts", {
-        tagName: deps.tagName,
-        categoryName: deps.categoryName,
+        tagName,
+        categoryName,
         uncategorized: deps.uncategorized ? "true" : undefined,
       }),
     };
@@ -80,6 +97,7 @@ export const Route = createFileRoute("/_public/posts")({
 
 function RouteComponent() {
   const search = Route.useSearch();
+  const { tagName, categoryName } = Route.useLoaderData();
   const navigate = useNavigate({ from: Route.fullPath });
 
   const { data: tags } = useSuspenseQuery(tagsQueryOptions);
@@ -87,8 +105,8 @@ function RouteComponent() {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useSuspenseInfiniteQuery(
       postsInfiniteQueryOptions({
-        tagName: search.tagName,
-        categoryName: search.categoryName,
+        tagName,
+        categoryName,
         uncategorized: search.uncategorized,
         limit: POSTS_PER_PAGE,
       }),
@@ -99,7 +117,7 @@ function RouteComponent() {
   }, [data]);
 
   const handleTagClick = (clickedTag?: string) => {
-    navigate({
+    void navigate({
       search: withTagFilter(clickedTag),
       replace: true,
     });
@@ -109,7 +127,7 @@ function RouteComponent() {
     <PostsPage
       posts={posts}
       tags={tags}
-      selectedTag={search.tagName}
+      selectedTag={tagName}
       onTagClick={handleTagClick}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}

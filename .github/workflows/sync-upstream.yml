@@ -87,7 +87,10 @@ jobs:
           CONFLICTED=$(git diff --name-only --diff-filter=U)
           git merge --abort
 
-          # (Re)build the PR branch from current main so it is always fresh
+          # (Re)build the PR branch from current main so it is always fresh.
+          # The branch is owned by this workflow, so a force push is safe and
+          # necessary: an earlier run's branch is not an ancestor of today's
+          # main, and a plain push is rejected as non-fast-forward.
           git switch merge-upstream/auto 2>/dev/null || git switch -c merge-upstream/auto
           git reset --hard main
           git merge upstream/main --no-commit 2>&1 || true
@@ -95,7 +98,7 @@ jobs:
           # Commit the conflicted state so the PR shows it for resolution
           git add -A
           git commit -m "chore: merge upstream changes (conflicts need resolution)" || true
-          git push -u origin merge-upstream/auto
+          git push --force -u origin merge-upstream/auto
 
           PR_BODY=$(cat <<EOF
           Upstream (du2333/flare-stack-blog) has new changes that conflict with local customizations.

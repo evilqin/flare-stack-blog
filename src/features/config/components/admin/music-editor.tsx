@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
-import { SETTINGS_FIELD_CLASS } from "@/features/config/components/admin/settings-pages";
+import { Input } from "@/components/ui/input";
 import type { SystemConfig } from "@/features/config/config.schema";
 import { m } from "@/paraglide/messages";
 
@@ -55,14 +55,10 @@ export function MusicTracksEditor() {
                 <label className="block text-xs fuwari-text-50 mb-1">
                   {item.label()}
                 </label>
-                <input
+                <Input
                   {...register(`site.music.${index}.${item.name}`)}
                   placeholder={item.placeholder()}
-                  className={
-                    item.mono
-                      ? `${SETTINGS_FIELD_CLASS} font-mono text-xs`
-                      : SETTINGS_FIELD_CLASS
-                  }
+                  className={item.mono ? "font-mono text-xs" : undefined}
                 />
               </div>
             ))}

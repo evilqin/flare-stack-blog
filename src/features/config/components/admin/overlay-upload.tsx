@@ -1,16 +1,17 @@
 import { useMutation } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { type FieldPath, useFormContext } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
+import { Button } from "@/components/ui/button";
 import {
   SITE_ASSET_MAX_FILE_SIZE,
   SITE_ASSET_MAX_FILE_SIZE_MB,
 } from "@/features/config/config.asset.schema";
 import type { SystemConfig } from "@/features/config/config.schema";
 import { orpcClient } from "@/lib/orpc";
-import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
+
+type UploadVariant = "overlay" | "regular" | "outline";
 
 export function OverlayUpload({
   name,
@@ -18,19 +19,28 @@ export function OverlayUpload({
   accept,
   className,
   label,
+  describedBy,
+  variant = "overlay",
 }: {
   name: FieldPath<SystemConfig>;
-  assetPath: string;
+  /** A function is called once per upload, for a path that must not repeat. */
+  assetPath: string | (() => string);
   accept: string;
   className?: string;
   label?: string;
+  /** The id of what names the asset, where the button's text alone is ambiguous. */
+  describedBy?: string;
+  /** `regular` or `outline` where the button does not sit on an image. */
+  variant?: UploadVariant;
 }) {
   const { setValue, watch } = useFormContext<SystemConfig>();
-  const inputRef = useRef<HTMLInputElement>(null);
   const currentValue = watch(name);
   const upload = useMutation({
     mutationFn: (file: File) =>
-      orpcClient.config.admin.uploadAsset({ file, assetPath }),
+      orpcClient.config.admin.uploadAsset({
+        file,
+        assetPath: typeof assetPath === "function" ? assetPath() : assetPath,
+      }),
     onSuccess: (result) => {
       setValue(name, result.url, { shouldDirty: true, shouldValidate: true });
       toast.success(m.settings_asset_upload_success());
@@ -42,14 +52,43 @@ export function OverlayUpload({
     },
   });
 
-  const buttonText = upload.isPending
-    ? m.settings_asset_uploading()
-    : label
-      ? label
-      : currentValue
-        ? m.settings_replace()
-        : m.settings_asset_upload_btn();
+  return (
+    <AssetFileButton
+      accept={accept}
+      variant={variant}
+      className={className}
+      describedBy={describedBy}
+      pending={upload.isPending}
+      onFile={(file) => upload.mutate(file)}
+    >
+      {label ? label : currentValue ? m.settings_replace() : undefined}
+    </AssetFileButton>
+  );
+}
 
+/**
+ * A button that opens the file picker and hands over the chosen file, once it
+ * is within the site asset size limit. It reads 上传中 while `pending`, else its
+ * children, else 上传.
+ */
+export function AssetFileButton({
+  accept,
+  variant = "outline",
+  className,
+  describedBy,
+  pending,
+  onFile,
+  children,
+}: {
+  accept: string;
+  variant?: UploadVariant;
+  className?: string;
+  describedBy?: string;
+  pending: boolean;
+  onFile: (file: File) => void;
+  children?: ReactNode;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
       <input
@@ -69,23 +108,21 @@ export function OverlayUpload({
             });
             return;
           }
-          upload.mutate(file);
+          onFile(file);
         }}
       />
-      <button
-        type="button"
+      <Button
+        variant={variant}
+        size="sm"
         onClick={() => inputRef.current?.click()}
-        disabled={upload.isPending}
-        className={cn(
-          "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-black/45 text-white text-xs font-medium backdrop-blur-sm disabled:opacity-60",
-          className,
-        )}
+        loading={pending}
+        className={className}
+        aria-describedby={describedBy}
       >
-        {upload.isPending ? (
-          <Loader2 size={12} className="animate-spin" />
-        ) : null}
-        {buttonText}
-      </button>
+        {pending
+          ? m.settings_asset_uploading()
+          : (children ?? m.settings_asset_upload_btn())}
+      </Button>
     </>
   );
 }

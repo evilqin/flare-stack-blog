@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { FileText, LayoutDashboard } from "lucide-react";
 import { useCallback, useState } from "react";
 import { StatusPage } from "@/components/common/status-page";
+import { buttonClass } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
 export function NotFound() {
@@ -18,11 +19,14 @@ function AdminNotFound() {
       description={m.admin_not_found_desc()}
       action={
         <>
-          <Link to="/admin" className="fuwari-btn-primary">
+          <Link
+            to="/admin"
+            className={buttonClass({ variant: "primary", size: "lg" })}
+          >
             <LayoutDashboard size={18} aria-hidden="true" />
             {m.error_back_dashboard()}
           </Link>
-          <Link to="/admin/posts" className="fuwari-btn-regular">
+          <Link to="/admin/posts" className={buttonClass({ size: "lg" })}>
             <FileText size={18} aria-hidden="true" />
             {m.admin_sidebar_posts()}
           </Link>

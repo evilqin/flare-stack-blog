@@ -1,8 +1,9 @@
 import FileHandler from "@tiptap/extension-file-handler";
 import Placeholder from "@tiptap/extension-placeholder";
 import type { Editor as TiptapEditor } from "@tiptap/react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { CodeBlockExtension } from "@/features/posts/editor/extensions/code-block";
+import { ExternalFileDrop } from "@/features/posts/editor/extensions/external-file-drop";
 import { ImageExtension } from "@/features/posts/editor/extensions/images";
 import { ImagePlaceholder } from "@/features/posts/editor/extensions/image-placeholder";
 import { MarkdownPaste } from "@/features/posts/editor/extensions/markdown-paste";
@@ -10,6 +11,7 @@ import { MathEditing } from "@/features/posts/editor/extensions/math-editing";
 import { createSchemaExtensions } from "@/features/posts/editor/schema";
 import { LinkEditing } from "@/features/posts/editor/extensions/link-editing";
 import { SlashMenu } from "@/features/posts/editor/extensions/slash-menu";
+import { VideoEditing } from "@/features/posts/editor/extensions/video";
 import type { ImageUploadResult } from "@/features/posts/editor/extensions/upload-image";
 import { ImageUpload } from "@/features/posts/editor/extensions/upload-image";
 import { orpcClient } from "@/lib/orpc";
@@ -55,6 +57,18 @@ export const editorSchema = createSchemaExtensions({
   codeBlock: CodeBlockExtension,
   image: ImageExtension,
   mathematics: [MathEditing],
+  video: VideoEditing.configure({
+    fetchMeta: (source) =>
+      orpcClient.posts.admin
+        .videoMeta({
+          provider: source.provider,
+          videoId: source.videoId,
+          page: source.page,
+        })
+        .catch(() => null),
+    // The panel treats a rejected lookup as unreachable.
+    resolveDirectVideo: (url) => orpcClient.posts.admin.directVideo({ url }),
+  }),
 });
 
 export const extensions = [
@@ -72,10 +86,15 @@ export const extensions = [
     },
   }),
   ImagePlaceholder,
+  // Paste only: a drop goes through ExternalFileDrop, which leaves a drag that
+  // began in this page alone.
   FileHandler.configure({
     allowedMimeTypes: ALLOWED_IMAGE_MIME_TYPES,
-    onDrop: handleFileDrop,
     onPaste: handleFilePaste,
+  }),
+  ExternalFileDrop.configure({
+    allowedMimeTypes: ALLOWED_IMAGE_MIME_TYPES,
+    onDrop: handleFileDrop,
   }),
   SlashMenu,
   LinkEditing,

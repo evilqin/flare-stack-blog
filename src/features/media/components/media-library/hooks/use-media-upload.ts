@@ -1,12 +1,62 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   ACCEPTED_MEDIA_TYPES,
+  MAX_AUDIO_FILE_SIZE,
   MAX_FILE_SIZE,
 } from "@/features/media/media.schema";
 import { orpc, orpcClient } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
+
+type UploadedMedia = Awaited<ReturnType<typeof orpcClient.media.upload>>;
+
+/** Where one file of an upload is: waiting, being sent, done or given up on. */
+export type UploadFileState = "queued" | "uploading" | "done" | "failed";
+
+export interface UploadFilesOptions {
+  /**
+   * Told how each file is doing, for a caller that shows every file on its
+   * own; the Media a file became comes with `done`. Only files that will be
+   * sent are announced, and each one ends in `done` or `failed`.
+   */
+  onFileState?: (
+    file: File,
+    state: UploadFileState,
+    media?: UploadedMedia,
+  ) => void;
+  /** Leaves out the toast after each file, for a caller that shows them itself. */
+  quietSuccess?: boolean;
+}
+
+// Browsers leave `type` empty for some audio extensions (m4a, flac), so the
+// extension fills it in before the file reaches the upload procedure.
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  svg: "image/svg+xml",
+  mp3: "audio/mpeg",
+  m4a: "audio/x-m4a",
+  mp4: "audio/mp4",
+  aac: "audio/aac",
+  ogg: "audio/ogg",
+  wav: "audio/wav",
+  flac: "audio/flac",
+};
+
+function withInferredType(file: File) {
+  if (file.type) return file;
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const type = extension ? MIME_BY_EXTENSION[extension] : undefined;
+  if (!type) return file;
+  return new File([file], file.name, {
+    type,
+    lastModified: file.lastModified,
+  });
+}
 
 export function useMediaUpload() {
   const queryClient = useQueryClient();
@@ -19,40 +69,51 @@ export function useMediaUpload() {
     mutationFn: (file: File) => orpcClient.media.upload({ image: file }),
   });
 
-  const uploadFiles = async (files: Array<File>) => {
-    // Browsers leave `type` empty for some audio extensions (m4a, flac), so
-    // fall back to the extension before rejecting a file outright.
-    const media = files.filter(
-      (file) =>
-        ACCEPTED_MEDIA_TYPES.includes(file.type) ||
-        !file.type ||
-        /\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(file.name),
-    );
+  /** Uploads the media files, resolving with the Media each one became. */
+  const uploadFiles = async (
+    files: Array<File>,
+    { onFileState, quietSuccess = false }: UploadFilesOptions = {},
+  ) => {
+    const uploaded: Array<UploadedMedia> = [];
+    const media = files
+      .map(withInferredType)
+      .filter((file) => ACCEPTED_MEDIA_TYPES.includes(file.type));
     if (media.length === 0) {
       toast.error(m.media_validation_file_invalid_type());
-      return;
+      return uploaded;
     }
 
-    setProgress({ current: 0, total: media.length });
+    const sendable = media.filter((file) => {
+      const limit = file.type.startsWith("audio/")
+        ? MAX_AUDIO_FILE_SIZE
+        : MAX_FILE_SIZE;
+      if (file.size <= limit) return true;
+      toast.error(m.media_validation_file_too_large());
+      return false;
+    });
+    for (const file of sendable) onFileState?.(file, "queued");
+
+    setProgress({ current: 0, total: sendable.length });
     try {
-      for (let i = 0; i < media.length; i++) {
-        const file = media[i];
-        setProgress({ current: i + 1, total: media.length });
-        if (file.size > MAX_FILE_SIZE) {
-          toast.error(m.media_validation_file_too_large());
-          continue;
-        }
+      for (let i = 0; i < sendable.length; i++) {
+        const file = sendable[i];
+        setProgress({ current: i + 1, total: sendable.length });
+        onFileState?.(file, "uploading");
         try {
-          await uploadMutation.mutateAsync(file);
-          toast.success(m.media_upload_success());
+          const uploadedMedia = await uploadMutation.mutateAsync(file);
+          uploaded.push(uploadedMedia);
+          if (!quietSuccess) toast.success(m.media_upload_success());
+          onFileState?.(file, "done", uploadedMedia);
         } catch {
           toast.error(m.media_upload_fail({ name: file.name }));
+          onFileState?.(file, "failed");
         }
       }
       await queryClient.invalidateQueries({ queryKey: orpc.media.key() });
     } finally {
       setProgress(null);
     }
+    return uploaded;
   };
 
   return {

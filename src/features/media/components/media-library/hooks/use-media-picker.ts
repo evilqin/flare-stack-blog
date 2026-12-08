@@ -7,7 +7,7 @@ export function useMediaPicker(enabled = true) {
     useInfiniteQuery({
       // The picker feeds image slots (post covers, editor images), so it must
       // never offer audio even though the library as a whole holds both.
-      ...mediaInfiniteQueryOptions("", false, "image"),
+      ...mediaInfiniteQueryOptions("", false, { mimeType: "image" }),
       enabled,
     });
 
@@ -17,7 +17,7 @@ export function useMediaPicker(enabled = true) {
 
   const loadMore = useCallback(() => {
     if (!isFetchingNextPage && hasNextPage) {
-      fetchNextPage();
+      void fetchNextPage();
     }
   }, [isFetchingNextPage, hasNextPage, fetchNextPage]);
 

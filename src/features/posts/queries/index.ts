@@ -1,9 +1,13 @@
+import type { GetPostsInput } from "@/features/posts/schema/posts.schema";
 import {
   normalizePostCategoryName,
   normalizePostTagName,
-  type GetPostsInput,
-} from "@/features/posts/schema/posts.schema";
+} from "@/features/posts/utils/post-public-search";
 import { orpc } from "@/lib/orpc";
+import {
+  emptyListOnNotFound,
+  nullOnNotFound,
+} from "@/lib/orpc/null-on-not-found";
 
 export function homePostsQuery(page: number) {
   return orpc.posts.home.queryOptions({ input: { page } });
@@ -34,12 +38,20 @@ export function postsInfiniteQueryOptions(
   });
 }
 
+/** Resolves to null for a slug no published post has (the server answers 404). */
 export function postBySlugQuery(slug: string) {
-  return orpc.posts.bySlug.queryOptions({ input: { slug } });
+  return nullOnNotFound(
+    orpc.posts.bySlug.queryOptions({ input: { slug } }),
+    "POST_NOT_FOUND",
+  );
 }
 
+/** Resolves to null for a post that does not exist (the server answers 404). */
 export function postByIdQuery(id: number) {
-  return orpc.posts.admin.get.queryOptions({ input: { id } });
+  return nullOnNotFound(
+    orpc.posts.admin.get.queryOptions({ input: { id } }),
+    "POST_NOT_FOUND",
+  );
 }
 
 export function adminPostsQuery(input: GetPostsInput) {
@@ -50,16 +62,48 @@ export function adjacentPostsQuery(slug: string) {
   return orpc.posts.adjacent.queryOptions({ input: { slug } });
 }
 
+/** Resolves to no revisions for a post that does not exist (the server answers 404). */
 export function postRevisionListQuery(postId: number) {
-  return orpc.posts.admin.revisions.list.queryOptions({
-    input: { postId },
-  });
+  return emptyListOnNotFound(
+    orpc.posts.admin.revisions.list.queryOptions({
+      input: { postId },
+    }),
+    "POST_NOT_FOUND",
+  );
 }
 
+/** Resolves to null for a revision the post does not have (the server answers 404). */
 export function postRevisionDetailQuery(postId: number, revisionId: number) {
-  return orpc.posts.admin.revisions.get.queryOptions({
-    input: { postId, revisionId },
-  });
+  return nullOnNotFound(
+    orpc.posts.admin.revisions.get.queryOptions({
+      input: { postId, revisionId },
+    }),
+    "POST_REVISION_NOT_FOUND",
+  );
+}
+
+/**
+ * The post with its body as Markdown, for a diff: the draft's body in
+ * `contentMarkdown`. Resolves to null for a post that does not exist (the
+ * server answers 404).
+ */
+export function postMarkdownByIdQuery(id: number) {
+  return nullOnNotFound(
+    orpc.posts.admin.get.queryOptions({
+      input: { id, contentFormat: "markdown" },
+    }),
+    "POST_NOT_FOUND",
+  );
+}
+
+/** A revision's snapshot with its body as Markdown, for a diff. */
+export function postRevisionMarkdownQuery(postId: number, revisionId: number) {
+  return nullOnNotFound(
+    orpc.posts.admin.revisions.get.queryOptions({
+      input: { postId, revisionId, contentFormat: "markdown" },
+    }),
+    "POST_REVISION_NOT_FOUND",
+  );
 }
 
 export function popularPostsQuery(limit?: number) {

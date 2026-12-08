@@ -1,6 +1,11 @@
 import { LayoutGrid, List } from "lucide-react";
-import type { MediaKind } from "@/features/media/media.schema";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
+import { AdminPageToolbar } from "@/components/admin/admin-page";
+import DropdownMenu from "@/components/ui/dropdown-menu";
+import { SearchField } from "@/components/ui/search-field";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Tabs } from "@/components/ui/tabs";
+import type { MediaKind, MediaSort } from "@/features/media/media.schema";
 import { m } from "@/paraglide/messages";
 
 export type MediaView = "grid" | "list";
@@ -10,6 +15,10 @@ export function MediaToolbar({
   onUnusedOnlyChange,
   unusedCount,
   totalCount,
+  search,
+  onSearchChange,
+  sort,
+  onSortChange,
   view,
   onViewChange,
   mimeType,
@@ -19,74 +28,108 @@ export function MediaToolbar({
   onUnusedOnlyChange: (val: boolean) => void;
   unusedCount?: number;
   totalCount?: number;
+  /** The search in the address; the field follows it, including a clear from elsewhere. */
+  search: string;
+  onSearchChange: (value: string) => void;
+  sort: MediaSort;
+  onSortChange: (sort: MediaSort) => void;
   view: MediaView;
   onViewChange: (view: MediaView) => void;
   mimeType: MediaKind;
   onMimeTypeChange: (val: MediaKind) => void;
 }) {
+  const [input, setInput] = useState(search);
+  const searchCallback = useRef(onSearchChange);
+  searchCallback.current = onSearchChange;
+  useEffect(() => setInput(search), [search]);
+  useEffect(() => {
+    if (input === search) return;
+    const timer = window.setTimeout(() => searchCallback.current(input), 300);
+    return () => window.clearTimeout(timer);
+  }, [input, search]);
+
+  const sortLabels: Record<MediaSort, string> = {
+    newest: m.media_sort_newest(),
+    oldest: m.media_sort_oldest(),
+    largest: m.media_sort_largest(),
+  };
+
   return (
-    <div className="media-workspace-toolbar">
-      <div className="media-workspace-tabs">
-        <button
-          type="button"
-          aria-pressed={!unusedOnly}
-          onClick={() => onUnusedOnlyChange(false)}
-        >
-          {m.media_filter_all()} <span>{totalCount ?? "—"}</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={unusedOnly}
-          onClick={() => onUnusedOnlyChange(true)}
-        >
-          {m.media_unreferenced()} <span>{unusedCount ?? "—"}</span>
-        </button>
-      </div>
-      <div
-        className="media-workspace-tabs"
-        role="group"
-        aria-label={m.media_kind_label()}
-      >
-        {(
-          [
-            ["all", m.media_kind_all()],
-            ["image", m.media_kind_image()],
-            ["audio", m.media_kind_audio()],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={mimeType === value}
-            onClick={() => onMimeTypeChange(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div
-        className="media-view-switch"
-        role="group"
-        aria-label={m.media_view_label()}
-      >
-        {(
-          [
-            ["grid", LayoutGrid, m.media_view_grid()],
-            ["list", List, m.media_view_list()],
-          ] as const
-        ).map(([value, Icon, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={view === value}
-            className={cn(view === value && "selected")}
-            onClick={() => onViewChange(value)}
-          >
-            <Icon size={16} aria-hidden="true" />
-            {label}
-          </button>
-        ))}
-      </div>
-    </div>
+    <AdminPageToolbar
+      className="media-toolbar"
+      tabs={
+        <Tabs
+          aria-label={m.media_filter_label()}
+          value={unusedOnly ? "unused" : "all"}
+          onValueChange={(value) => onUnusedOnlyChange(value === "unused")}
+          items={[
+            {
+              value: "all",
+              label: m.media_filter_all(),
+              count: totalCount ?? "—",
+            },
+            {
+              value: "unused",
+              label: m.media_unreferenced(),
+              count: unusedCount ?? "—",
+            },
+          ]}
+        />
+      }
+      tools={
+        <>
+          <SearchField
+            variant="raised"
+            shortcut="/"
+            aria-label={m.media_search_placeholder()}
+            placeholder={m.media_search_placeholder()}
+            value={input}
+            onValueChange={setInput}
+            clearLabel={m.search_clear()}
+          />
+          <SegmentedControl
+            size="sm"
+            aria-label={m.media_kind_label()}
+            value={mimeType}
+            onValueChange={(value) => onMimeTypeChange(value as MediaKind)}
+            items={[
+              { value: "all", label: m.media_kind_all() },
+              { value: "image", label: m.media_kind_image() },
+              { value: "audio", label: m.media_kind_audio() },
+            ]}
+          />
+          <DropdownMenu
+            variant="chip"
+            value={sort}
+            ariaLabel={m.admin_posts_sort_label()}
+            onChange={(value) => onSortChange(value as MediaSort)}
+            options={(Object.keys(sortLabels) as Array<MediaSort>).map(
+              (value) => ({ value, label: sortLabels[value] }),
+            )}
+          />
+          <SegmentedControl
+            className="media-view-switch"
+            size="sm"
+            aria-label={m.media_view_label()}
+            value={view}
+            onValueChange={onViewChange}
+            items={(
+              [
+                ["grid", LayoutGrid, m.media_view_grid()],
+                ["list", List, m.media_view_list()],
+              ] as const
+            ).map(([value, Icon, label]) => ({
+              value,
+              label: (
+                <>
+                  <Icon size={16} aria-hidden="true" />
+                  <span className="sr-only">{label}</span>
+                </>
+              ),
+            }))}
+          />
+        </>
+      }
+    />
   );
 }

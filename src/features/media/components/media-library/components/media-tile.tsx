@@ -1,8 +1,14 @@
 import { Music } from "lucide-react";
 import { useState } from "react";
-import { isAudioKey } from "@/features/media/utils/media.utils";
+import {
+  isAudioKey,
+  mediaUsageOf,
+} from "@/features/media/utils/media.utils";
 import { cn, formatBytes } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+import { usageCount } from "../media-usage";
 import type { MediaAsset } from "../types";
 
 export function MediaTile({
@@ -17,7 +23,8 @@ export function MediaTile({
   onSelect: (asset: MediaAsset) => void;
 }) {
   const [loaded, setLoaded] = useState(false);
-  const unused = asset.postCount === 0;
+  const usage = mediaUsageOf(asset);
+  const unused = usage === "none";
   const audio = isAudioKey(asset.key);
 
   return (
@@ -33,9 +40,6 @@ export function MediaTile({
           unused && "ring-2 ring-(--fuwari-warning)",
         )}
       >
-        {!audio && !loaded && (
-          <div className="absolute inset-0 animate-pulse bg-(--fuwari-btn-regular-bg)" />
-        )}
         {audio ? (
           <div
             className="grid h-full w-full place-items-center"
@@ -44,25 +48,28 @@ export function MediaTile({
             <Music size={40} className="fuwari-text-30" />
           </div>
         ) : (
-          <img
-            src={asset.url}
-            alt={asset.fileName}
-            className={cn(
-              "h-full w-full object-cover",
-              loaded ? "opacity-100" : "opacity-0",
-            )}
-            loading="lazy"
-            onLoad={() => setLoaded(true)}
-          />
+          <>
+            {!loaded && <Skeleton className="absolute inset-0 rounded-none" />}
+            <img
+              src={asset.url}
+              alt={asset.fileName}
+              className={cn(
+                "h-full w-full object-cover",
+                loaded ? "opacity-100" : "opacity-0",
+              )}
+              loading="lazy"
+              onLoad={() => setLoaded(true)}
+            />
+          </>
         )}
         {unused ? (
-          <span className="absolute top-2 left-2 h-6 px-2 rounded-full text-[11px] font-medium bg-(--fuwari-warning-bg) text-(--fuwari-warning-fg) grid place-items-center">
+          <Badge tone="warning" size="sm" className="absolute top-2 left-2">
             {m.media_badge_unused()}
-          </span>
+          </Badge>
         ) : asset.isCover ? (
-          <span className="absolute top-2 left-2 h-6 px-2 rounded-full text-[11px] font-medium bg-(--fuwari-primary) text-white grid place-items-center">
+          <Badge tone="primary" size="sm" className="absolute top-2 left-2">
             {m.media_badge_cover()}
-          </span>
+          </Badge>
         ) : null}
       </div>
       <div className="min-w-0 px-0.5">
@@ -74,7 +81,11 @@ export function MediaTile({
                 {m.media_badge_unused()}
               </span>
             ) : (
-              <span>{m.media_post_count({ count: asset.postCount })}</span>
+              <span>
+                {usage === "current"
+                  ? usageCount(asset)
+                  : m.media_badge_revisions()}
+              </span>
             )}
             <span>{formatBytes(asset.sizeInBytes)}</span>
           </div>

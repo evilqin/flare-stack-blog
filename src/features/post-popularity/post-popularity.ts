@@ -17,6 +17,8 @@ export type PostPopularityMetric = {
   pageviews: number;
 };
 
+export type PostPopularityDailyViews = PostPopularitySnapshot["daily"][number];
+
 export type PublishedPostPopularityRef = {
   postId: number;
   publicSlug: string;
@@ -60,11 +62,13 @@ export function buildPostPopularitySnapshot({
   posts,
   window,
   syncedAt,
+  daily = [],
 }: {
   metrics: PostPopularityMetric[];
   posts: PublishedPostPopularityRef[];
   window: PostPopularityWindow;
   syncedAt: number;
+  daily?: PostPopularityDailyViews[];
 }): PostPopularitySnapshot {
   const postBySlug = new Map(posts.map((post) => [post.publicSlug, post]));
   const scoreByPostId = new Map<number, number>();
@@ -99,6 +103,7 @@ export function buildPostPopularitySnapshot({
     windowStart: window.startAt,
     windowEnd: window.endAt,
     syncedAt,
+    daily,
   });
 }
 
@@ -107,6 +112,27 @@ export function isPostPopularitySnapshotUsable(
   now = Date.now(),
 ): boolean {
   return now - snapshot.syncedAt <= POST_POPULARITY_MAX_AGE_MS;
+}
+
+/**
+ * Whether `next` renders exactly like `previous` did: the same posts with the
+ * same scores in the same order. A previous snapshot too old to rank rendered
+ * no counts at all, so it never matches.
+ */
+export function isPostPopularityUnchanged(
+  previous: PostPopularitySnapshot | null,
+  next: PostPopularitySnapshot,
+  now = Date.now(),
+): boolean {
+  if (!previous || !isPostPopularitySnapshotUsable(previous, now)) return false;
+  return (
+    previous.entries.length === next.entries.length &&
+    previous.entries.every(
+      (entry, index) =>
+        entry.postId === next.entries[index]?.postId &&
+        entry.score === next.entries[index]?.score,
+    )
+  );
 }
 
 export function withViewCounts<T extends { id: number }>(

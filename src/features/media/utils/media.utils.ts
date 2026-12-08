@@ -1,3 +1,102 @@
+import { withoutControlCharacters } from "@/lib/unicode-text";
+
+/** The orders of the Media list; the Admin's address and the list input share them. */
+export const MEDIA_SORTS = ["newest", "oldest", "largest"] as const;
+export type MediaSort = (typeof MEDIA_SORTS)[number];
+
+/** The longest file name a Media can have, the usual limit of a file system. */
+export const MEDIA_NAME_MAX_LENGTH = 255;
+
+/**
+ * How an image is used: by a post's draft or published version or by a
+ * Moment (`current`), only in Post Revisions, which restoring would bring back
+ * (`revisions-only`), or not at all.
+ */
+export function mediaUsageOf(counts: {
+  postCount: number;
+  revisionOnlyPostCount: number;
+  momentCount: number;
+}): "current" | "revisions-only" | "none" {
+  if (counts.postCount > 0 || counts.momentCount > 0) return "current";
+  return counts.revisionOnlyPostCount > 0 ? "revisions-only" : "none";
+}
+
+const IMAGE_TYPE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/svg+xml": "svg",
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/mp4": "m4a",
+  "audio/aac": "aac",
+  "audio/ogg": "ogg",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/flac": "flac",
+  "audio/x-m4a": "m4a",
+};
+
+/** `mimeType` as one name per image type: lower case, no parameters, image/jpg as image/jpeg. */
+export function normalizeImageType(mimeType: string) {
+  const type = mimeType.split(";")[0].trim().toLowerCase();
+  return type === "image/jpg" ? "image/jpeg" : type;
+}
+
+/** Whether two content types are the same image type. */
+export function isSameImageType(a: string, b: string) {
+  return normalizeImageType(a) === normalizeImageType(b);
+}
+
+/** The extension an image of `mimeType` is stored with. */
+export function imageExtensionOf(mimeType: string) {
+  return IMAGE_TYPE_EXTENSIONS[normalizeImageType(mimeType)] ?? "jpg";
+}
+
+// Extensions of image files. One of these on a name that does not match the
+// image's type is replaced; any other ending (`v1.2`) is part of the name.
+const IMAGE_FILE_EXTENSION =
+  /\.(?:jpe?g|png|webp|gif|svg|avif|bmp|ico|tiff?|heic)$/i;
+
+/**
+ * A file name for Media as the Admin could rename it to: control and format
+ * characters taken out, trimmed, and cut to `MEDIA_NAME_MAX_LENGTH` characters
+ * without losing its extension. Empty when nothing is left.
+ */
+export function cleanMediaName(name: string) {
+  const cleaned = withoutControlCharacters(name, { emoji: true }).trim();
+  if (cleaned.length <= MEDIA_NAME_MAX_LENGTH) return cleaned;
+  const extension = cleaned.match(/\.[A-Za-z0-9]{1,10}$/)?.[0] ?? "";
+  const base = Array.from(cleaned.slice(0, cleaned.length - extension.length));
+  while (base.join("").length > MEDIA_NAME_MAX_LENGTH - extension.length) {
+    base.pop();
+  }
+  return `${base.join("").trim()}${extension}`;
+}
+
+/**
+ * The file name of an image taken from an address: `name`, the Admin's or the
+ * last part of the address, with the extension of the type the response turned
+ * out to be. The stored key takes its extension from this name, so it must not
+ * name another type. A name with nothing left is `image.<ext>`.
+ */
+export function importedMediaName(name: string, mimeType: string) {
+  const extension = imageExtensionOf(mimeType);
+  const cleaned = cleanMediaName(name);
+  if (!cleaned) return `image.${extension}`;
+  const current = cleaned.match(IMAGE_FILE_EXTENSION)?.[0];
+  if (!current) return cleanMediaName(`${cleaned}.${extension}`);
+  const stem = cleaned.slice(0, -current.length).trim();
+  if (!stem) return `image.${extension}`;
+  const own = current.slice(1).toLowerCase();
+  // jpeg and jpg are one type; the name keeps the one it has.
+  if (own === extension || (own === "jpeg" && extension === "jpg")) {
+    return cleaned;
+  }
+  return cleanMediaName(`${stem}.${extension}`);
+}
+
 export function getContentTypeFromKey(key: string): string | undefined {
   const extension = key.split(".").pop()?.toLowerCase();
   const contentTypes: Record<string, string> = {
@@ -10,6 +109,7 @@ export function getContentTypeFromKey(key: string): string | undefined {
     avif: "image/avif",
     mp3: "audio/mpeg",
     m4a: "audio/x-m4a",
+    mp4: "audio/mp4",
     aac: "audio/aac",
     ogg: "audio/ogg",
     wav: "audio/wav",
@@ -20,7 +120,9 @@ export function getContentTypeFromKey(key: string): string | undefined {
 
 export function isAudioKey(key: string): boolean {
   const extension = key.split(".").pop()?.toLowerCase();
-  return ["mp3", "m4a", "aac", "ogg", "wav", "flac"].includes(extension || "");
+  return ["mp3", "m4a", "mp4", "aac", "ogg", "wav", "flac"].includes(
+    extension || "",
+  );
 }
 
 export function generateKey(fileName: string): string {
@@ -68,29 +170,20 @@ export function isGifKey(key: string, contentType?: string | null) {
 }
 
 export const PUBLIC_IMAGE_WIDTH = {
+  // Small square thumbnails such as the latest Moments list.
+  thumbnail: 160,
   banner: 1600,
   cover: 800,
   body: 800,
   avatar: 400,
+  // A cover as the small lead of a row in the archive.
+  rowCover: 400,
   // The lightbox; Cloudflare never upscales, so smaller originals keep their size.
   zoom: 2560,
 } as const;
 
 export function getOriginalImageUrl(key: string) {
   return `/images/${key}`;
-}
-
-/**
- * The original an image transform reads. It carries the request's `v` so a
- * replaced file at the same key is fetched fresh instead of from the edge
- * cache of the unversioned original.
- */
-export function getTransformSourceUrl(requestUrl: URL, key: string) {
-  const source = new URL(getOriginalImageUrl(key), requestUrl.origin);
-  source.searchParams.set("original", "true");
-  const version = requestUrl.searchParams.get("v");
-  if (version) source.searchParams.set("v", version);
-  return source.toString();
 }
 
 export function getOptimizedImageUrl(key: string, width?: number) {
@@ -126,7 +219,7 @@ export function getPublicImageSrc(src: string, width: number) {
 // Cloudflare bills each image and parameter set once a month, so only the
 // widths the site requests are transformed. Anything else gets the original,
 // which keeps arbitrary parameters from using up the transformation quota.
-export const IMAGE_TRANSFORM_WIDTHS = [400, 800, 1600, 2560] as const;
+export const IMAGE_TRANSFORM_WIDTHS = [160, 400, 800, 1600, 2560] as const;
 const IMAGE_TRANSFORM_QUALITY = 80;
 const IMAGE_TRANSFORM_PARAMS = new Set(["width", "quality", "v"]);
 
@@ -158,4 +251,21 @@ export function parseImageTransform(
     quality: IMAGE_TRANSFORM_QUALITY,
     ...(format ? { format } : {}),
   };
+}
+
+/**
+ * The format a public image request is answered in, by the rules the image
+ * route applies: "avif" or "webp" from the Accept header, "source" for a
+ * transform that keeps the stored format, or null when the original is
+ * served. The edge cache keys on this, so it must not drift from the route.
+ */
+export function imageServedFormat(
+  key: string,
+  searchParams: URLSearchParams,
+  accept: string,
+) {
+  if (isGifKey(key)) return null;
+  const transform = parseImageTransform(searchParams, accept);
+  if (!transform) return null;
+  return transform.format ?? "source";
 }
