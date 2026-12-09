@@ -1,8 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
 import { PrankEntry } from "@/components/common/prank-entry";
-import { P3RIntro } from "@/components/layout/p3r-intro";
 import { getHomeBackgroundPreloadImages } from "@/components/layout/preload-images";
 import { siteDomainQuery } from "@/features/config/queries";
 import { latestMomentsQuery } from "@/features/moments/queries";
@@ -62,53 +60,15 @@ function HomeRoute() {
   const { data: popularPosts } = useSuspenseQuery(
     popularPostsQuery(POPULAR_POSTS_LIMIT),
   );
-  const [showIntro, setShowIntro] = useState(true);
-  const finishIntro = useCallback(() => {
-    try {
-      sessionStorage.setItem("p3r-intro-seen", "1");
-    } catch {
-      // A private window may refuse storage; the intro still closes.
-    }
-    setShowIntro(false);
-  }, []);
-
-  useEffect(() => {
-    try {
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      if (reduced || sessionStorage.getItem("p3r-intro-seen") === "1") {
-        setShowIntro(false);
-      }
-    } catch {
-      // Storage and matchMedia are optional; keep the intro.
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!showIntro) return;
-    const previousBody = document.body.style.overflow;
-    const previousHtml = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousBody;
-      document.documentElement.style.overflow = previousHtml;
-    };
-  }, [showIntro]);
-
   return (
-    <>
-      {showIntro ? <P3RIntro onDone={finishIntro} /> : null}
-      <div className="flex flex-col gap-4">
-        <PrankEntry />
-        <HomePage
-          posts={data.items}
-          popularPosts={popularPosts}
-          page={data.page}
-          totalPages={data.totalPages}
-        />
-      </div>
-    </>
+    <div className="flex flex-col gap-4">
+      <PrankEntry />
+      <HomePage
+        posts={data.items}
+        popularPosts={popularPosts}
+        page={data.page}
+        totalPages={data.totalPages}
+      />
+    </div>
   );
 }

@@ -1,11 +1,4 @@
 @font-face {
-  font-family: "P3R Display";
-  src: url("/p3r/syncopate-bold.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
   font-family: "P3R Text";
   src: url("/p3r/urbanist-variable.ttf") format("truetype");
   font-style: normal;
@@ -13,400 +6,154 @@
   font-display: swap;
 }
 
-.p3r-intro {
-  --p3r-ink: #05070e;
-  --p3r-cyan: #00d9ff;
-  --p3r-pink: #ff2e88;
-  --p3r-yellow: #ffe600;
-  --p3r-white: #f4f7ff;
-  --p3r-muted: #bdcbe2;
-}
-/* ── the first-visit water entry ────────────────────────────────────── */
+/*
+ * Copied from p3re.jp's #loading / .wave-box / .loading-text-box:
+ * white loading card, a full #029eeb water sheet that slides down 110%,
+ * and the four-layer wave at its surface.
+ */
 
 .p3r-intro {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 9999;
   overflow: hidden;
-  background: #02050b url("/p3r/intro-poster.webp") center / cover no-repeat;
-  color: var(--p3r-white);
-  cursor: pointer;
+  background: #fff;
+  opacity: 1;
+  transition: opacity 0.5s ease;
 }
 
 .p3r-intro[data-leaving="true"] {
-  animation: p3r-intro-exit 700ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  opacity: 0;
   pointer-events: none;
 }
 
 .p3r-intro-video {
   position: absolute;
   inset: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
-  filter: saturate(1.3) contrast(1.06) brightness(0.82);
-  transform: scale(1.04);
+  background: #fff;
 }
 
-.p3r-intro-water {
+.p3r-loading {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  background:
-    radial-gradient(90% 70% at 70% 20%, rgb(0 217 255 / 0.22), transparent 60%),
-    radial-gradient(80% 80% at 15% 80%, rgb(255 46 136 / 0.14), transparent 65%),
-    linear-gradient(180deg, rgb(2 5 11 / 0.15), rgb(2 5 11 / 0.72));
-  mix-blend-mode: screen;
-  animation: p3r-water-breathe 7s ease-in-out infinite alternate;
-}
-
-.p3r-intro-caustics {
-  position: absolute;
-  inset: -20%;
-  z-index: 2;
-  opacity: 0.25;
-  background:
-    repeating-linear-gradient(
-      115deg,
-      transparent 0 26px,
-      rgb(0 217 255 / 0.18) 27px,
-      transparent 29px,
-      transparent 58px
-    ),
-    repeating-linear-gradient(
-      -35deg,
-      transparent 0 48px,
-      rgb(255 255 255 / 0.1) 49px,
-      transparent 52px
-    );
-  mix-blend-mode: screen;
-  animation: p3r-caustics-drift 12s linear infinite;
-  pointer-events: none;
-}
-
-.p3r-intro-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  box-shadow:
-    inset 0 0 18vw 6vw #02050b,
-    inset 0 -20vh 20vh #02050b;
-  pointer-events: none;
-}
-
-.p3r-intro-bubbles {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.p3r-intro-bubbles span {
-  position: absolute;
-  bottom: -8%;
-  left: calc(4% + var(--i) * 6.7%);
-  width: calc(3px + var(--i) * 0.55px);
-  height: calc(3px + var(--i) * 0.55px);
-  border: 1px solid rgb(0 217 255 / 0.6);
-  border-radius: 50%;
-  background: rgb(0 217 255 / 0.12);
-  box-shadow: 0 0 10px rgb(0 217 255 / 0.45);
-  animation: p3r-bubble-rise calc(5.5s + var(--i) * 0.45s) linear infinite;
-  animation-delay: calc(var(--i) * -0.7s);
-  opacity: 0.7;
-}
-
-.p3r-intro-brand {
-  position: absolute;
-  right: max(1.25rem, 7vw);
-  bottom: 12vh;
-  z-index: 5;
-  max-width: min(44rem, 82vw);
-  padding: 1.5rem 0 1.5rem 7rem;
-  text-align: right;
-  text-shadow: 0 2px 24px rgb(0 0 0 / 0.8);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(2 5 11 / 0.35) 18%,
-    rgb(2 5 11 / 0.72) 48%,
-    rgb(2 5 11 / 0.88)
-  );
-  animation: p3r-intro-rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.p3r-intro-sees {
-  display: inline-block;
-  margin-bottom: 0.8rem;
-  color: var(--p3r-cyan);
-  font-family: "P3R Display", sans-serif;
-  font-size: clamp(0.55rem, 0.45rem + 0.4vw, 0.75rem);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.p3r-intro-logo {
-  margin: 0;
-  color: var(--p3r-white);
-  font-family: "P3R Display", sans-serif;
-  font-size: clamp(1.5rem, 3.4vw, 3.1rem);
-  letter-spacing: 0.06em;
-  line-height: 1.1;
-  text-transform: uppercase;
-  text-shadow:
-    0 0 28px rgb(0 217 255 / 0.5),
-    4px 4px 0 rgb(255 46 136 / 0.35);
-}
-
-.p3r-intro-site {
-  margin: 0.8rem 0 0;
-  color: var(--p3r-pink);
-  font-family: var(--theme-heading-font);
-  font-size: clamp(1.7rem, 5vw, 4.6rem);
-  font-weight: 700;
-  line-height: 1;
-}
-
-.p3r-intro-line {
-  margin: 1.1rem 0 0;
-  color: var(--p3r-yellow);
-  font-family: "P3R Display", sans-serif;
-  font-size: clamp(0.5rem, 0.45rem + 0.3vw, 0.7rem);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.p3r-intro-skip {
-  position: absolute;
-  top: 1.2rem;
-  right: 1.2rem;
-  z-index: 8;
-  min-height: 2.5rem;
-  padding: 0 1rem;
-  border: 1px solid rgb(0 217 255 / 0.45);
-  background: rgb(2 5 11 / 0.5);
-  color: var(--p3r-cyan);
-  font-family: "P3R Display", sans-serif;
-  font-size: 0.55rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  backdrop-filter: blur(8px);
-  cursor: pointer;
-}
-
-.p3r-intro-skip:hover {
-  border-color: var(--p3r-pink);
-  color: white;
-}
-
-.p3r-intro-prompt {
-  position: absolute;
-  right: max(1.25rem, 5vw);
-  bottom: 3rem;
-  z-index: 6;
+  z-index: 10;
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  color: rgb(244 247 255 / 0.7);
-  font-family: "P3R Display", sans-serif;
-  font-size: 0.55rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  animation: p3r-prompt-pulse 2s ease-in-out infinite;
-}
-
-.p3r-intro-prompt-line {
-  display: block;
-  width: 3rem;
-  height: 1px;
-  background: var(--p3r-pink);
-  box-shadow: 0 0 10px var(--p3r-pink);
-}
-
-@keyframes p3r-intro-exit {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-    clip-path: inset(0 0 0 0);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.06);
-    clip-path: inset(0 0 100% 0);
-  }
-}
-
-@keyframes p3r-intro-rise {
-  from {
-    opacity: 0;
-    transform: translateY(1.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes p3r-water-breathe {
-  from {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0.9;
-    transform: scale(1.04);
-  }
-}
-
-@keyframes p3r-caustics-drift {
-  from {
-    transform: translate3d(-3%, 1%, 0) rotate(-2deg);
-  }
-  to {
-    transform: translate3d(3%, -2%, 0) rotate(2deg);
-  }
-}
-
-@keyframes p3r-bubble-rise {
-  0% {
-    transform: translateY(0) translateX(0) scale(0.7);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateY(-118vh) translateX(2rem) scale(1.1);
-    opacity: 0;
-  }
-}
-
-@keyframes p3r-prompt-pulse {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-
-/* full blue screen -> the water level falls -> the dive */
-.p3r-intro-blue {
-  position: absolute;
-  inset: auto 0 0;
-  height: 100%;
-  z-index: 7;
+  justify-content: center;
   overflow: hidden;
-  background: linear-gradient(180deg, #0b63ff, #0036d9 62%, #001b7a);
-  animation: p3r-water-drop 1.5s 1.15s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  background: #fff;
+  transition: opacity 0.5s ease;
 }
 
-.p3r-intro-blue::before {
-  content: "";
-  position: absolute;
-  top: -1.2rem;
-  left: -10%;
-  width: 120%;
-  height: 3rem;
-  background: radial-gradient(
-    ellipse at 50% 100%,
-    #d6ffff 0,
-    #2eeaff 42%,
-    transparent 72%
-  );
-  filter: blur(4px);
-  opacity: 0.85;
+.p3r-loading[data-fade="true"] {
+  opacity: 0;
+  pointer-events: none;
 }
 
-.p3r-intro-blue-copy {
+.p3r-loading-copy {
+  position: relative;
+  z-index: 1;
+  color: #1d384a;
+  text-align: center;
+  transition: opacity 0.8s ease;
+}
+
+.p3r-loading[data-fade="true"] .p3r-loading-copy {
+  opacity: 0;
+}
+
+.p3r-loading-copy img {
+  display: block;
+  width: 251px;
+  max-width: 75vw;
+  height: auto;
+  margin: 0 auto 22px;
+}
+
+.p3r-loading-text {
+  margin: 0;
+  font-family: "P3R Text", Urbanist, sans-serif;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.p3r-wave-box {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  color: white;
-  font-family: "P3R Display", sans-serif;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  z-index: 100;
+  background: #029eeb;
+  transform: translateY(0);
+  transition: transform 2.5s cubic-bezier(0.03, 0.1, 0.25, 1.02);
+  will-change: transform;
 }
 
-.p3r-intro-blue-mark {
-  display: block;
-  font-size: clamp(3rem, 9vw, 9rem);
-  line-height: 0.8;
-  text-shadow:
-    0 0 40px #9ffcff,
-    6px 6px 0 #ff2e88;
+.p3r-wave-box[data-run="true"] {
+  transform: translateY(110%);
 }
 
-.p3r-intro-blue-sub {
-  display: block;
-  margin-top: 1rem;
-  color: #bffcff;
-  font-size: 0.7rem;
+.p3r-wave-svg {
+  position: absolute;
+  top: -10vh;
+  left: 0;
+  width: 100%;
+  height: 10vh;
+  margin-bottom: -7px;
 }
 
-@keyframes p3r-water-drop {
-  to {
-    height: 0%;
+.p3r-wave-svg .parallax > use {
+  animation: p3r-move-waves 30s cubic-bezier(0.55, 0.5, 0.45, 0.5) infinite;
+}
+
+.p3r-wave-svg .parallax > use:nth-child(1) {
+  animation-delay: -0.5s;
+  animation-duration: 3s;
+}
+
+.p3r-wave-svg .parallax > use:nth-child(2) {
+  animation-delay: -1s;
+  animation-duration: 5.5s;
+}
+
+.p3r-wave-svg .parallax > use:nth-child(3) {
+  animation-delay: -4s;
+  animation-duration: 13s;
+}
+
+.p3r-wave-svg .parallax > use:nth-child(4) {
+  animation-delay: -5s;
+  animation-duration: 20s;
+}
+
+@keyframes p3r-move-waves {
+  0% {
+    transform: translate3d(-90px, 0, 0);
   }
-}
 
-/* Let the blue screen clear and the dive start before the title card surfaces. */
-.p3r-intro-brand {
-  animation-delay: 2.8s;
+  100% {
+    transform: translate3d(85px, 0, 0);
+  }
 }
 
 @media (max-width: 767px) {
-  .p3r-intro-brand {
-    right: 1.25rem;
-    left: 1.25rem;
-    bottom: 16vh;
-    max-width: none;
-    padding: 1.25rem 0;
-    text-align: left;
-    background: linear-gradient(
-      0deg,
-      rgb(2 5 11 / 0.78),
-      rgb(2 5 11 / 0.42) 70%,
-      transparent
-    );
-  }
-
-  .p3r-intro-logo {
-    font-size: 1.35rem;
-  }
-
-  .p3r-intro-site {
-    font-size: 2.4rem;
-  }
-
-  .p3r-intro-skip {
-    top: 0.8rem;
-    right: 0.8rem;
-  }
-
-  .p3r-intro-prompt {
-    right: 1.25rem;
-    bottom: 2.2rem;
-  }
-
-  .p3r-intro-caustics {
-    opacity: 0.16;
+  .p3r-loading-text {
+    font-size: 10px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .p3r-intro-water,
-  .p3r-intro-caustics,
-  .p3r-intro-bubbles span,
-  .p3r-intro-brand,
-  .p3r-intro-prompt,
-  .p3r-intro-blue {
+  .p3r-wave-box,
+  .p3r-loading-copy,
+  .p3r-loading,
+  .p3r-intro {
+    transition: none;
+  }
+
+  .p3r-wave-svg .parallax > use {
     animation: none;
   }
 }

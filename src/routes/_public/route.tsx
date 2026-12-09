@@ -6,8 +6,9 @@ import {
   useNavigate,
   useRouteContext,
 } from "@tanstack/react-router";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { NavOption } from "@/components/layout/layout-props";
+import { P3RIntro } from "@/components/layout/p3r-intro";
 import { customNavOptions } from "@/components/layout/nav-options";
 import { LazyToaster } from "@/components/layout/lazy-toaster";
 import { NameGate } from "@/features/auth/components/name-gate";
@@ -114,6 +115,47 @@ function PublicLayout() {
   const { data: moments } = useQuery(momentsExistQuery);
   // The Admin always has the entry, to post the first Moment.
   const showMoments = moments?.exists === true || isAdmin;
+  const isHome = useLocation({
+    select: (location) => location.pathname === "/",
+  });
+  const [showIntro, setShowIntro] = useState(isHome);
+  const finishIntro = useCallback(() => {
+    try {
+      sessionStorage.setItem("p3r-intro-seen", "1");
+    } catch {
+      // A private window may refuse storage; the intro still closes.
+    }
+    setShowIntro(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isHome) {
+      setShowIntro(false);
+      return;
+    }
+    try {
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      if (reduced || sessionStorage.getItem("p3r-intro-seen") === "1") {
+        setShowIntro(false);
+      }
+    } catch {
+      // Storage and matchMedia are optional; keep the intro.
+    }
+  }, [isHome]);
+
+  useEffect(() => {
+    if (!showIntro) return;
+    const previousBody = document.body.style.overflow;
+    const previousHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousBody;
+      document.documentElement.style.overflow = previousHtml;
+    };
+  }, [showIntro]);
 
   const navOptions: Array<NavOption> = [
     { id: "home", label: m.nav_home(), href: "/", external: false },
@@ -168,6 +210,7 @@ function PublicLayout() {
       >
         <Outlet />
       </PublicShell>
+      {isHome && showIntro ? <P3RIntro onDone={finishIntro} /> : null}
       {themePreview && !embedded ? (
         <ThemePreviewBar themeName={theme.name()} onExit={exitPreview} />
       ) : null}

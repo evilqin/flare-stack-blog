@@ -10,7 +10,10 @@ These files are derived from the official **Persona 3 Reload** Japanese site,
 - `glitch.webp` — the hologram effect texture
 - `ogp.webp` — the site's social card
 - `syncopate-bold.ttf`, `urbanist-variable.ttf` — the site's display/body fonts
-- `intro.mp4`, `intro-poster.webp` — the official site's water-entry background loop
+- `intro.mp4` — the official site's full opening movie (`fv_movie1`, 6s:
+  white flash → water splash → the protagonist underwater)
+- `loading-logo.svg` — the official Memento Mori loading logo
+- `intro-poster.webp` — a still from the opening movie
 - `hero-loop.mp4`, `hero-loop-poster.webp` — the underwater idle loop
 
 The artwork, characters, logos and fonts belong to ATLUS / SEGA. They are used
