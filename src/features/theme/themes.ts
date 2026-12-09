@@ -4,6 +4,8 @@ import { FIXTURE_THEMES } from "virtual:fixture-themes";
 import { m } from "@/paraglide/messages";
 import { classicShell } from "./shells/classic/classic-shell";
 import classicStylesheet from "./shells/classic/classic-shell.css?url";
+import { p3rShell } from "./shells/p3r/p3r-shell";
+import p3rStylesheet from "./shells/p3r/p3r.css?url";
 import {
   CARD_PLACEMENTS,
   DEFAULT_CARD_PLACEMENT,
@@ -73,6 +75,23 @@ const classicTheme: Theme = {
   shell: classicShell,
   stylesheet: classicStylesheet,
   recipe: DEFAULT_THEME_RECIPE,
+  options: z.object({}),
+};
+
+const p3rTheme: Theme = {
+  id: "p3r",
+  name: m.theme_p3r_name,
+  shell: p3rShell,
+  stylesheet: p3rStylesheet,
+  recipe: {
+    postCard: "card",
+    meta: "inline",
+    noCoverStrip: "remove",
+    headingAccent: "off",
+    summary: "standfirst",
+    archive: "index",
+    footer: "band",
+  },
   options: z.object({}),
 };
 
@@ -194,6 +213,7 @@ const sidebarTheme: Theme = {
 
 const BUILT_IN_THEMES = {
   classic: classicTheme,
+  p3r: p3rTheme,
   namecard: namecardTheme,
   immersive: immersiveTheme,
   sidebar: sidebarTheme,

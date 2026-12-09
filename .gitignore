@@ -32,3 +32,6 @@ docs/superpowers/
 .scratch
 # cf build output
 .cloudflare
+# Reference assets downloaded from the P3R official site for the local theme
+# draft; never committed (copyright).
+.p3r-source/

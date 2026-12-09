@@ -37,9 +37,9 @@ export function sidebarCardsFor(
       ),
     });
   }
-  // The fork's own widgets live in the theme they were built for; the other
-  // shells keep their own card composition.
-  if (shell.id === "classic") {
+  // The fork's own widgets live in the themes built on the classic frame;
+  // the other shells keep their own card composition.
+  if (shell.id === "classic" || shell.id === "p3r") {
     cards.push(
       {
         id: "music",

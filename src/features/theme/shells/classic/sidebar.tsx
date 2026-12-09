@@ -23,6 +23,7 @@ export function Sidebar({
       {leading.map((card) => (
         <div
           key={card.id}
+          data-card-id={card.id}
           className="fuwari-onload-animation"
           style={{ animationDelay: `${CARD_DELAY_MS[card.kind]}ms` }}
         >
@@ -34,6 +35,7 @@ export function Sidebar({
           {index.map((card, position) => (
             <div
               key={card.id}
+              data-card-id={card.id}
               className="fuwari-onload-animation"
               style={{
                 animationDelay: `${CARD_DELAY_MS.index + position * INDEX_STEP_MS}ms`,

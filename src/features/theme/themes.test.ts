@@ -92,6 +92,7 @@ describe("the Theme registry", () => {
       ),
     ).toEqual({
       classic: "card",
+      p3r: "card",
       namecard: "row",
       immersive: "tile",
       sidebar: "tile",
@@ -105,6 +106,7 @@ describe("the Theme registry", () => {
       ),
     ).toEqual({
       classic: "caption",
+      p3r: "band",
       namecard: "signature",
       immersive: "band",
       sidebar: "colophon",
