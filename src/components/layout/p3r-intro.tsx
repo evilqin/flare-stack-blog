@@ -23,6 +23,7 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
     if (done.current) return;
     done.current = true;
     setLeaving(true);
+    window.dispatchEvent(new Event("p3r:intro-finished"));
     window.setTimeout(onDone, EXIT_MS);
   }, [onDone]);
 

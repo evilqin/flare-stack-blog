@@ -1,5 +1,6 @@
 import { useRouteContext } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { P3RBackground } from "@/components/layout/p3r-background";
 import { P3RTouches } from "@/components/layout/p3r-touches";
 import {
   focalObjectPosition,
@@ -51,6 +52,7 @@ function ClassicShell({
         className="relative min-h-screen bg-(--theme-ground) transition-colors"
         data-theme-shell="classic"
       >
+        <P3RBackground />
         <P3RTouches />
         {/* Top row: Navbar - sticky */}
         <div className="sticky top-0 z-50 pointer-events-none">
@@ -69,27 +71,29 @@ function ClassicShell({
           className="absolute left-0 right-0 top-0 z-10 overflow-hidden transition-[height] duration-700"
           style={{ height: `${bannerHeightVh}vh` }}
         >
-          <img
-            src={getPublicImageSrc(
-              siteConfig.bannerImage,
-              PUBLIC_IMAGE_WIDTH.banner,
-            )}
-            alt="banner"
-            fetchPriority={isHomePage ? "high" : "auto"}
-            // The centre keeps the plain class, so a site without a focal
-            // point renders exactly as before.
-            className={cn(
-              "fuwari-banner-image w-full h-full object-cover",
-              bannerCentred && "object-center",
-            )}
-            style={
-              bannerCentred
-                ? undefined
-                : {
-                    objectPosition: focalObjectPosition(bannerFocus),
-                  }
-            }
-          />
+          {isHomePage ? null : (
+            <img
+              src={getPublicImageSrc(
+                siteConfig.bannerImage,
+                PUBLIC_IMAGE_WIDTH.banner,
+              )}
+              alt="banner"
+              fetchPriority="auto"
+              // The centre keeps the plain class, so a site without a focal
+              // point renders exactly as before.
+              className={cn(
+                "fuwari-banner-image w-full h-full object-cover",
+                bannerCentred && "object-center",
+              )}
+              style={
+                bannerCentred
+                  ? undefined
+                  : {
+                      objectPosition: focalObjectPosition(bannerFocus),
+                    }
+              }
+            />
+          )}
           {isHomePage && siteConfig.tagline ? (
             <div className="classic-tagline">
               <p>{siteConfig.tagline}</p>

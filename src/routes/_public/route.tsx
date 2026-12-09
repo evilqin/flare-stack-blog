@@ -129,8 +129,11 @@ function PublicLayout() {
   }, []);
 
   useEffect(() => {
+    const startBackground = () =>
+      window.dispatchEvent(new Event("p3r:intro-finished"));
     if (!isHome) {
       setShowIntro(false);
+      startBackground();
       return;
     }
     try {
@@ -139,6 +142,7 @@ function PublicLayout() {
       ).matches;
       if (reduced || sessionStorage.getItem("p3r-intro-seen") === "1") {
         setShowIntro(false);
+        startBackground();
       }
     } catch {
       // Storage and matchMedia are optional; keep the intro.

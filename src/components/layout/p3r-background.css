@@ -1,0 +1,48 @@
+/* The underwater movie2 loop behind the Classic layout. */
+.p3r-page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #02060e;
+}
+
+.p3r-page-bg-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.9;
+}
+
+.p3r-page-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(247 249 253 / 0.28),
+      rgb(247 249 253 / 0.48) 45%,
+      rgb(247 249 253 / 0.86)
+    ),
+    radial-gradient(
+      ellipse at 50% 20%,
+      transparent 0,
+      rgb(7 25 45 / 0.22) 80%
+    );
+}
+
+html.dark .p3r-page-bg-scrim {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(3 8 18 / 0.28),
+      rgb(3 8 18 / 0.52) 45%,
+      rgb(3 8 18 / 0.88)
+    ),
+    radial-gradient(
+      ellipse at 50% 20%,
+      transparent 0,
+      rgb(3 8 18 / 0.35) 80%
+    );
+}
