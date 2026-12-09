@@ -1,5 +1,6 @@
 import { useRouteContext } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { P3RTouches } from "@/components/layout/p3r-touches";
 import {
   focalObjectPosition,
   isFocalPointCentred,
@@ -50,6 +51,7 @@ function ClassicShell({
         className="relative min-h-screen bg-(--theme-ground) transition-colors"
         data-theme-shell="classic"
       >
+        <P3RTouches />
         {/* Top row: Navbar - sticky */}
         <div className="sticky top-0 z-50 pointer-events-none">
           <div className="pointer-events-auto max-w-(--fuwari-page-width) mx-auto px-0 md:px-4">

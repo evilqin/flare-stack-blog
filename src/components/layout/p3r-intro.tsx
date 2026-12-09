@@ -7,13 +7,15 @@ import {
   type CSSProperties,
 } from "react";
 import { m } from "@/paraglide/messages";
+import "./p3r-intro.css";
 
-const INTRO_SECONDS = 8.5;
+const INTRO_SECONDS = 9.5;
+const DIVE_DELAY_MS = 2600;
 const EXIT_MS = 700;
 
 /**
- * The first visit's Dark Hour: the official site's short water loop, graded
- * into the Theme, with the site name surfacing over it. It is decorative and
+ * The first visit's Dark Hour, in the order of the official site:
+ * a full blue screen, the water level falling, then the dive. Decorative and
  * skippable; a reduced-motion visitor never sees it.
  */
 export function P3RIntro({ onDone }: { onDone: () => void }) {
@@ -32,7 +34,19 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const timer = window.setTimeout(finish, INTRO_SECONDS * 1000);
+    const fallback = window.setTimeout(finish, INTRO_SECONDS * 1000);
+    const dive = window.setTimeout(() => {
+      try {
+        const playing = video.play();
+        if (playing && typeof playing.catch === "function") {
+          playing.catch(() => {
+            // Autoplay can be refused; the poster and the prompt still work.
+          });
+        }
+      } catch {
+        // A test environment may not implement play(); the poster still shows.
+      }
+    }, DIVE_DELAY_MS);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key === " " || event.key === "Enter") {
         event.preventDefault();
@@ -40,18 +54,9 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    try {
-      const playing = video.play();
-      if (playing && typeof playing.catch === "function") {
-        playing.catch(() => {
-          // Autoplay can be refused; the poster and the prompt still work.
-        });
-      }
-    } catch {
-      // A test environment may not implement play(); the poster still shows.
-    }
     return () => {
-      window.clearTimeout(timer);
+      window.clearTimeout(fallback);
+      window.clearTimeout(dive);
       window.removeEventListener("keydown", onKey);
       video.pause();
     };
@@ -72,12 +77,17 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
         src="/p3r/intro.mp4"
         poster="/p3r/intro-poster.webp"
         muted
-        autoPlay
         playsInline
         preload="auto"
         aria-hidden="true"
         onEnded={finish}
       />
+      <div className="p3r-intro-blue" aria-hidden="true">
+        <div className="p3r-intro-blue-copy">
+          <span className="p3r-intro-blue-mark">P3R</span>
+          <span className="p3r-intro-blue-sub">DARK HOUR // 00:00</span>
+        </div>
+      </div>
       <div className="p3r-intro-water" aria-hidden="true" />
       <div className="p3r-intro-caustics" aria-hidden="true" />
       <div className="p3r-intro-vignette" aria-hidden="true" />

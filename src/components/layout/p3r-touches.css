@@ -1,0 +1,86 @@
+/* Small P3R accents over the Classic Theme. The page keeps its own palette;
+   only a scanline veil, a foot waterline and a card edge are added. */
+
+.p3r-touches {
+  --p3r-touch-cyan: #00d9ff;
+  --p3r-touch-pink: #ff2e88;
+  position: relative;
+}
+
+.p3r-touch-scan {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.16;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    rgb(0 217 255 / 0.05) 3px 4px
+  );
+  mix-blend-mode: multiply;
+}
+
+.p3r-touch-waterline {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--p3r-touch-pink) 18%,
+    var(--p3r-touch-cyan) 50%,
+    var(--p3r-touch-pink) 82%,
+    transparent
+  );
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* The Classic navbar gets a thin P3R waterline. */
+[data-theme-shell="classic"] .public-navbar {
+  box-shadow:
+    0 1px 0 rgb(0 217 255 / 0.38),
+    0 8px 30px -24px rgb(0 217 255 / 0.5);
+}
+
+/* One small caption in the footer, in flow, so it never covers content. */
+[data-theme-shell="classic"] .public-footer::before {
+  content: "DARK HOUR // 00:00";
+  display: block;
+  margin-bottom: 0.8rem;
+  color: rgb(0 217 255 / 0.68);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* A two-pixel HUD accent on each post card, not a new card layout. */
+[data-theme-shell="classic"] .fuwari-card-item {
+  position: relative;
+}
+
+[data-theme-shell="classic"] .fuwari-card-item::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.8rem;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--p3r-touch-pink),
+    var(--p3r-touch-cyan)
+  );
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  [data-theme-shell="classic"] .fuwari-card-item::after {
+    display: none;
+  }
+}
