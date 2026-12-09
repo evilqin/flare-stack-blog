@@ -1,5 +1,5 @@
 import { Link, useRouteContext } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   focalObjectPosition,
   isFocalPointCentred,
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { Navbar } from "../classic/navbar";
 import { Sidebar } from "../classic/sidebar";
+import { P3RIntro } from "./p3r-intro";
 
 const HERO_HEIGHT_HOME = 68;
 const HERO_HEIGHT_PAGE = 34;
@@ -45,10 +46,50 @@ function P3RShell({
     () => (window.innerHeight * heroHeightVh) / 100,
     [heroHeightVh],
   );
+  const [showIntro, setShowIntro] = useState(isHomePage);
+
+  useEffect(() => {
+    if (!isHomePage) {
+      setShowIntro(false);
+      return;
+    }
+    try {
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      if (reduced || sessionStorage.getItem("p3r-intro-seen") === "1") {
+        setShowIntro(false);
+      }
+    } catch {
+      // Storage and matchMedia are optional; keep the intro.
+    }
+  }, [isHomePage]);
+
+  useEffect(() => {
+    if (!showIntro) return;
+    const previousBody = document.body.style.overflow;
+    const previousHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousBody;
+      document.documentElement.style.overflow = previousHtml;
+    };
+  }, [showIntro]);
+
+  const finishIntro = useCallback(() => {
+    try {
+      sessionStorage.setItem("p3r-intro-seen", "1");
+    } catch {
+      // A private window may refuse storage; the intro still closes.
+    }
+    setShowIntro(false);
+  }, []);
 
   return (
     <FirstScreenProvider height={firstScreenHeight}>
       <div className="p3r-shell dark" data-theme-shell="p3r">
+        {showIntro ? <P3RIntro onDone={finishIntro} /> : null}
         <div className="p3r-atmosphere" aria-hidden="true" />
         <div className="sticky top-0 z-50 pointer-events-none">
           <div className="pointer-events-auto max-w-(--fuwari-page-width) mx-auto px-0 md:px-4">
@@ -84,18 +125,25 @@ function P3RShell({
                 : { objectPosition: focalObjectPosition(bannerFocus) }
             }
           />
-          <picture>
-            <source
-              media="(max-width: 767px)"
-              srcSet="/p3r/hero-mobile.webp"
+          {isHomePage ? (
+            <video
+              className="p3r-hero-video"
+              src="/p3r/hero-loop.mp4"
+              poster="/p3r/hero-loop-poster.webp"
+              muted
+              autoPlay
+              loop
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
             />
+          ) : (
             <img
               src="/p3r/hero.webp"
               alt=""
-              fetchPriority={isHomePage ? "high" : "auto"}
               className="p3r-hero-image"
             />
-          </picture>
+          )}
           <div className="p3r-hero-grid" aria-hidden="true" />
           <div className="p3r-hero-scan" aria-hidden="true" />
           <div className="p3r-hero-copy">

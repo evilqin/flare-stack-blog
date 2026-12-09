@@ -10,6 +10,8 @@ These files are derived from the official **Persona 3 Reload** Japanese site,
 - `glitch.webp` — the hologram effect texture
 - `ogp.webp` — the site's social card
 - `syncopate-bold.ttf`, `urbanist-variable.ttf` — the site's display/body fonts
+- `intro.mp4`, `intro-poster.webp` — the official site's water-entry background loop
+- `hero-loop.mp4`, `hero-loop-poster.webp` — the underwater idle loop
 
 The artwork, characters, logos and fonts belong to ATLUS / SEGA. They are used
 here as a fan-made, non-commercial theme. The theme can be removed or the
