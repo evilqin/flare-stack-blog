@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./p3r-intro.css";
 
-const WAVE_MS = 1000;
 const VIDEO_START_MS = 3000;
 const EXIT_MS = 500;
 const FALLBACK_MS = 10500;
+
+// Start the official movie at three seconds even before hydration: the blue
+// wave and the white loading card are CSS-driven, so the opening must not wait
+// for the client bundle. The same timer is repeated in the effect for client
+// navigation, where this inline script never runs.
+const EARLY_START = `(function(){window.setTimeout(function(){var v=document.querySelector(".p3r-intro-video");if(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}},${VIDEO_START_MS});})();`;
 
 /**
  * The official p3re.jp opening, copied one-to-one:
@@ -14,8 +19,6 @@ const FALLBACK_MS = 10500;
  */
 export function P3RIntro({ onDone }: { onDone: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [waveRunning, setWaveRunning] = useState(false);
-  const [loadingFading, setLoadingFading] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const done = useRef(false);
 
@@ -29,23 +32,27 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const video = videoRef.current;
-    const wave = window.setTimeout(() => setWaveRunning(true), WAVE_MS);
-    const start = window.setTimeout(() => {
-      setLoadingFading(true);
-      try {
-        const playing = video?.play();
-        if (playing && typeof playing.catch === "function") {
-          playing.catch(() => {
-            // Autoplay can be refused; the official loading card still clears.
-          });
+    const elapsed = performance.now();
+    const start = window.setTimeout(
+      () => {
+        try {
+          const playing = video?.play();
+          if (playing && typeof playing.catch === "function") {
+            playing.catch(() => {
+              // Autoplay can be refused; the official loading card still clears.
+            });
+          }
+        } catch {
+          // A test environment may not implement play().
         }
-      } catch {
-        // A test environment may not implement play().
-      }
-    }, VIDEO_START_MS);
-    const fallback = window.setTimeout(finish, FALLBACK_MS);
+      },
+      Math.max(0, VIDEO_START_MS - elapsed),
+    );
+    const fallback = window.setTimeout(
+      finish,
+      Math.max(0, FALLBACK_MS - elapsed),
+    );
     return () => {
-      window.clearTimeout(wave);
       window.clearTimeout(start);
       window.clearTimeout(fallback);
       video?.pause();
@@ -71,12 +78,9 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
       >
         <source src="/p3r/intro.mp4" type="video/mp4" />
       </video>
+      <script dangerouslySetInnerHTML={{ __html: EARLY_START }} />
 
-      <div
-        className="p3r-loading"
-        data-fade={loadingFading ? "true" : "false"}
-        aria-hidden="true"
-      >
+      <div className="p3r-loading" aria-hidden="true">
         <div className="p3r-loading-copy">
           <img src="/p3r/loading-logo.svg" alt="MEMENTO MORI" />
           <p className="p3r-loading-text">
@@ -88,7 +92,7 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
           </p>
         </div>
 
-        <div className="p3r-wave-box" data-run={waveRunning ? "true" : "false"}>
+        <div className="p3r-wave-box">
           <svg
             className="p3r-wave-svg"
             xmlns="http://www.w3.org/2000/svg"
