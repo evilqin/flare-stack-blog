@@ -37,6 +37,11 @@
   background: #fff;
 }
 
+html:has(.p3r-intro),
+body:has(.p3r-intro) {
+  overflow: hidden;
+}
+
 .p3r-loading {
   position: absolute;
   inset: 0;
@@ -46,12 +51,7 @@
   justify-content: center;
   overflow: hidden;
   background: #fff;
-  transition: opacity 0.5s ease;
-}
-
-.p3r-loading[data-fade="true"] {
-  opacity: 0;
-  pointer-events: none;
+  animation: p3r-loading-fade 0.5s 3s ease forwards;
 }
 
 .p3r-loading-copy {
@@ -59,11 +59,7 @@
   z-index: 1;
   color: #1d384a;
   text-align: center;
-  transition: opacity 0.8s ease;
-}
-
-.p3r-loading[data-fade="true"] .p3r-loading-copy {
-  opacity: 0;
+  animation: p3r-loading-copy-fade 0.8s 3s ease forwards;
 }
 
 .p3r-loading-copy img {
@@ -88,12 +84,9 @@
   z-index: 100;
   background: #029eeb;
   transform: translateY(0);
-  transition: transform 2.5s cubic-bezier(0.03, 0.1, 0.25, 1.02);
+  animation: p3r-wave-drop 2.5s 1s cubic-bezier(0.03, 0.1, 0.25, 1.02)
+    forwards;
   will-change: transform;
-}
-
-.p3r-wave-box[data-run="true"] {
-  transform: translateY(110%);
 }
 
 .p3r-wave-svg {
@@ -139,6 +132,24 @@
   }
 }
 
+@keyframes p3r-wave-drop {
+  to {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes p3r-loading-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes p3r-loading-copy-fade {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 767px) {
   .p3r-loading-text {
     font-size: 10px;
@@ -146,9 +157,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .p3r-wave-box,
-  .p3r-loading-copy,
+  .p3r-wave-box {
+    transform: translateY(110%);
+    animation: none;
+  }
+
   .p3r-loading,
+  .p3r-loading-copy {
+    opacity: 0;
+    animation: none;
+  }
+
   .p3r-intro {
     transition: none;
   }
