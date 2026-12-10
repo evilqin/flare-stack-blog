@@ -4,6 +4,7 @@ import type { Theme } from "../themes";
 import { ClassicThumbnail } from "./classic-thumbnail";
 import { ImmersiveThumbnail } from "./immersive-thumbnail";
 import { NamecardThumbnail } from "./namecard-thumbnail";
+import { P3RThumbnail } from "./p3r-thumbnail";
 import { SidebarThumbnail } from "./sidebar-thumbnail";
 
 /**
@@ -13,6 +14,7 @@ import { SidebarThumbnail } from "./sidebar-thumbnail";
  */
 const BUILT_IN_THUMBNAILS = {
   classic: ClassicThumbnail,
+  p3r: P3RThumbnail,
   namecard: NamecardThumbnail,
   immersive: ImmersiveThumbnail,
   sidebar: SidebarThumbnail,

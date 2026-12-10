@@ -396,6 +396,11 @@ describe.each(
         site: { bannerFocus: { x: 10, y: 80 } },
       });
 
+      if (id === "classic" && pageKind === "home") {
+        // Classic's home hero is the P3R underwater loop, not the banner.
+        expect(document.querySelector(".p3r-page-bg-video")).not.toBeNull();
+        return;
+      }
       const banner = screen.getByAltText("banner");
       expect(banner.style.objectPosition).toBe("10% 80%");
     },
@@ -404,6 +409,10 @@ describe.each(
   it("leaves the banner uncropped by a style when the focal point is the centre", async () => {
     await renderShell(theme, { pageKind: "home" });
 
+    if (id === "classic") {
+      expect(document.querySelector(".p3r-page-bg-video")).not.toBeNull();
+      return;
+    }
     expect(screen.getByAltText("banner").style.objectPosition).toBe("");
   });
 

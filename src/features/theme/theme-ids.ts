@@ -6,6 +6,7 @@
  */
 export const BUILT_IN_THEME_IDS = [
   "classic",
+  "p3r",
   "namecard",
   "immersive",
   "sidebar",

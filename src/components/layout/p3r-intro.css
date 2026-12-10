@@ -1,0 +1,159 @@
+@font-face {
+  font-family: "P3R Text";
+  src: url("/p3r/urbanist-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/*
+ * Copied from p3re.jp's #loading / .wave-box / .loading-text-box:
+ * white loading card, a full #029eeb water sheet that slides down 110%,
+ * and the four-layer wave at its surface.
+ */
+
+.p3r-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  background: #fff;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+
+.p3r-intro[data-leaving="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.p3r-intro-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #fff;
+}
+
+.p3r-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #fff;
+  transition: opacity 0.5s ease;
+}
+
+.p3r-loading[data-fade="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.p3r-loading-copy {
+  position: relative;
+  z-index: 1;
+  color: #1d384a;
+  text-align: center;
+  transition: opacity 0.8s ease;
+}
+
+.p3r-loading[data-fade="true"] .p3r-loading-copy {
+  opacity: 0;
+}
+
+.p3r-loading-copy img {
+  display: block;
+  width: 251px;
+  max-width: 75vw;
+  height: auto;
+  margin: 0 auto 22px;
+}
+
+.p3r-loading-text {
+  margin: 0;
+  font-family: "P3R Text", Urbanist, sans-serif;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.p3r-wave-box {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  background: #029eeb;
+  transform: translateY(0);
+  transition: transform 2.5s cubic-bezier(0.03, 0.1, 0.25, 1.02);
+  will-change: transform;
+}
+
+.p3r-wave-box[data-run="true"] {
+  transform: translateY(110%);
+}
+
+.p3r-wave-svg {
+  position: absolute;
+  top: -10vh;
+  left: 0;
+  width: 100%;
+  height: 10vh;
+  margin-bottom: -7px;
+}
+
+.p3r-wave-svg .parallax > use {
+  animation: p3r-move-waves 30s cubic-bezier(0.55, 0.5, 0.45, 0.5) infinite;
+}
+
+.p3r-wave-svg .parallax > use:nth-child(1) {
+  animation-delay: -0.5s;
+  animation-duration: 3s;
+}
+
+.p3r-wave-svg .parallax > use:nth-child(2) {
+  animation-delay: -1s;
+  animation-duration: 5.5s;
+}
+
+.p3r-wave-svg .parallax > use:nth-child(3) {
+  animation-delay: -4s;
+  animation-duration: 13s;
+}
+
+.p3r-wave-svg .parallax > use:nth-child(4) {
+  animation-delay: -5s;
+  animation-duration: 20s;
+}
+
+@keyframes p3r-move-waves {
+  0% {
+    transform: translate3d(-90px, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(85px, 0, 0);
+  }
+}
+
+@media (max-width: 767px) {
+  .p3r-loading-text {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p3r-wave-box,
+  .p3r-loading-copy,
+  .p3r-loading,
+  .p3r-intro {
+    transition: none;
+  }
+
+  .p3r-wave-svg .parallax > use {
+    animation: none;
+  }
+}
