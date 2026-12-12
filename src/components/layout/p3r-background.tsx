@@ -3,8 +3,8 @@ import "./p3r-background.css";
 
 /**
  * The official movie2 loop, used as the Classic page backdrop once the
- * opening has handed off from movie1. A pale scrim keeps Classic's dark text
- * readable over the underwater footage.
+ * opening has handed off from movie1. The footage is left unmasked so the
+ * underwater scene stays visible.
  */
 export function P3RBackground() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -61,7 +61,6 @@ export function P3RBackground() {
         playsInline
         preload="auto"
       />
-      <div className="p3r-page-bg-scrim" />
     </div>
   );
 }
