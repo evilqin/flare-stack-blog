@@ -32,6 +32,8 @@ import {
 } from "@/features/theme/utils/theme-preview-params";
 import { m } from "@/paraglide/messages";
 
+const INTRO_SEEN_SCRIPT = `try{if(sessionStorage.getItem("p3r-intro-seen")==="1"||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))document.documentElement.classList.add("p3r-intro-seen")}catch(e){}`;
+
 export const Route = createFileRoute("/_public")({
   component: PublicLayout,
   // While previewing, in-site navigation keeps the preview; a reload sends
@@ -72,15 +74,21 @@ export const Route = createFileRoute("/_public")({
     );
     return {
       links: [{ rel: "stylesheet", href: theme.stylesheet }],
-      scripts: env.VITE_UMAMI_WEBSITE_ID
-        ? [
-            {
-              src: "/stats.js",
-              defer: true,
-              "data-website-id": env.VITE_UMAMI_WEBSITE_ID,
-            },
-          ]
-        : [],
+      scripts: [
+        ...(env.VITE_UMAMI_WEBSITE_ID
+          ? [
+              {
+                src: "/stats.js",
+                defer: true,
+                "data-website-id": env.VITE_UMAMI_WEBSITE_ID,
+              },
+            ]
+          : []),
+        // Marks a returning or reduced-motion visitor before the intro
+        // paints, so the CSS-driven opening neither flashes nor locks scroll
+        // while the client bundle is still hydrating.
+        { children: INTRO_SEEN_SCRIPT },
+      ],
     };
   },
 });
