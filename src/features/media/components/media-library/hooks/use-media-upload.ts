@@ -6,6 +6,7 @@ import {
   MAX_AUDIO_FILE_SIZE,
   MAX_FILE_SIZE,
 } from "@/features/media/media.schema";
+import { mediaInvalidReason } from "@/features/media/utils/media-invalid-reason";
 import { orpc, orpcClient } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
 
@@ -104,8 +105,10 @@ export function useMediaUpload() {
           uploaded.push(uploadedMedia);
           if (!quietSuccess) toast.success(m.media_upload_success());
           onFileState?.(file, "done", uploadedMedia);
-        } catch {
-          toast.error(m.media_upload_fail({ name: file.name }));
+        } catch (error) {
+          toast.error(m.media_upload_fail({ name: file.name }), {
+            description: mediaInvalidReason(error),
+          });
           onFileState?.(file, "failed");
         }
       }
