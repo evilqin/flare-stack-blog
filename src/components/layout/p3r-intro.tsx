@@ -9,7 +9,7 @@ const FALLBACK_MS = 10500;
 // wave and the white loading card are CSS-driven, so the opening must not wait
 // for the client bundle. The same timer is repeated in the effect for client
 // navigation, where this inline script never runs.
-const EARLY_START = `(function(){if(document.documentElement.classList.contains("p3r-intro-seen"))return;window.setTimeout(function(){var v=document.querySelector(".p3r-intro-video");if(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}},${VIDEO_START_MS});})();`;
+const EARLY_START = `(function(){if(document.documentElement.classList.contains("p3r-intro-seen"))return;var e=document.querySelector(".p3r-intro-video");if(e){try{e.load()}catch(x){}}window.setTimeout(function(){var v=document.querySelector(".p3r-intro-video");if(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}},${VIDEO_START_MS});})();`;
 
 /**
  * The official p3re.jp opening, copied one-to-one:
@@ -70,7 +70,7 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
       <video
         ref={videoRef}
         className="p3r-intro-video"
-        preload="auto"
+        preload="none"
         muted
         playsInline
         aria-hidden="true"
