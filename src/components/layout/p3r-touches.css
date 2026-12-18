@@ -1,24 +1,10 @@
 /* Small P3R accents over the Classic Theme. The page keeps its own palette;
-   only a scanline veil, a foot waterline and a card edge are added. */
+   only a foot waterline and a card edge are added. */
 
 .p3r-touches {
   --p3r-touch-cyan: #00d9ff;
   --p3r-touch-pink: #ff2e88;
   position: relative;
-}
-
-.p3r-touch-scan {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0.16;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0 3px,
-    rgb(0 217 255 / 0.05) 3px 4px
-  );
-  mix-blend-mode: multiply;
 }
 
 .p3r-touch-waterline {

@@ -37,8 +37,13 @@
   background: #fff;
 }
 
-html:has(.p3r-intro),
-body:has(.p3r-intro) {
+/* The head script marks a returning or reduced-motion visitor before paint. */
+html.p3r-intro-seen .p3r-intro {
+  display: none !important;
+}
+
+html:not(.p3r-intro-seen):has(.p3r-intro),
+html:not(.p3r-intro-seen) body:has(.p3r-intro) {
   overflow: hidden;
 }
 
