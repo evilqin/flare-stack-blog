@@ -1,0 +1,87 @@
+.deepthink-launcher {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 2.75rem;
+  padding: 0 0.9rem 0 0.75rem;
+  border: 1px solid
+    color-mix(in srgb, var(--theme-accent) 32%, transparent);
+  border-radius: 999px;
+  /* Opaque enough that the pill does not need a backdrop blur. A blur here
+     would recompute on every frame of the full-screen background video. */
+  background: var(--theme-float-bg, var(--theme-raised));
+  color: var(--fuwari-fg);
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.16);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.deepthink-launcher:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--theme-accent) 60%, transparent);
+  box-shadow:
+    0 14px 34px rgb(0 0 0 / 0.2),
+    0 0 0 3px color-mix(in srgb, var(--theme-accent) 12%, transparent);
+}
+
+.deepthink-launcher:active {
+  transform: scale(0.95);
+}
+
+.deepthink-launcher:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 3px;
+}
+
+.deepthink-launcher-icon {
+  flex-shrink: 0;
+  color: var(--theme-accent);
+}
+
+.deepthink-launcher-label {
+  display: inline-block;
+}
+
+@media (min-width: 1024px) {
+  .deepthink-launcher {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 480px) {
+  .deepthink-launcher {
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+  }
+
+  .deepthink-launcher-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deepthink-launcher {
+    transition: none;
+  }
+}

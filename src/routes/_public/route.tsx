@@ -11,6 +11,7 @@ import type { NavOption } from "@/components/layout/layout-props";
 import { P3RIntro } from "@/components/layout/p3r-intro";
 import { customNavOptions } from "@/components/layout/nav-options";
 import { LazyToaster } from "@/components/layout/lazy-toaster";
+import { DeepThinkMount } from "@/features/deepthink/deepthink-mount";
 import { NameGate } from "@/features/auth/components/name-gate";
 import { categoriesQueryOptions } from "@/features/categories/queries";
 import { useLogout } from "@/features/auth/hooks/use-logout";
@@ -223,6 +224,7 @@ function PublicLayout() {
         <Outlet />
       </PublicShell>
       {isHome && showIntro ? <P3RIntro onDone={finishIntro} /> : null}
+      <DeepThinkMount />
       {themePreview && !embedded ? (
         <ThemePreviewBar themeName={theme.name()} onExit={exitPreview} />
       ) : null}
