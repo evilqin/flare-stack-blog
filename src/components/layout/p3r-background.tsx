@@ -17,11 +17,24 @@ export function P3RBackground() {
         // Leave the poster instead of decoding a full-screen video.
         return;
       }
+      const connection = (
+        navigator as Navigator & { connection?: { saveData?: boolean } }
+      ).connection;
+      if (connection?.saveData) return;
     } catch {
       // matchMedia is optional.
     }
 
     let started = false;
+    let idleHandle: number | undefined;
+    let timeoutHandle: number | undefined;
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number },
+      ) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
 
     const start = () => {
       if (started) return;
@@ -38,6 +51,24 @@ export function P3RBackground() {
         }
       } catch {
         // A test environment may not implement play(); the poster remains.
+      }
+    };
+
+    // The poster is decorative and already visible. Wait until the page is
+    // loaded and idle before fetching and decoding the 482 KB loop, so the
+    // backdrop never competes with the first paint or the opening movie.
+    const schedule = () => {
+      if (
+        started ||
+        idleHandle !== undefined ||
+        timeoutHandle !== undefined
+      ) {
+        return;
+      }
+      if (typeof idleWindow.requestIdleCallback === "function") {
+        idleHandle = idleWindow.requestIdleCallback(start, { timeout: 2000 });
+      } else {
+        timeoutHandle = window.setTimeout(start, 1200);
       }
     };
 
@@ -59,29 +90,37 @@ export function P3RBackground() {
 
     const cleanup = () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("load", onLoad);
+      if (idleHandle !== undefined) {
+        idleWindow.cancelIdleCallback?.(idleHandle);
+      }
+      if (timeoutHandle !== undefined) window.clearTimeout(timeoutHandle);
     };
+    const onLoad = () => schedule();
+
     document.addEventListener("visibilitychange", onVisibility);
 
     // The opening movie owns the screen first; movie2 starts on the handoff,
     // like the official site. A returning visitor whose intro is already
-    // hidden does not wait for React's cleanup before the backdrop starts.
+    // hidden waits only for the load event and an idle slot.
     if (
       document.documentElement.classList.contains("p3r-intro-seen") ||
       !document.querySelector(".p3r-intro")
     ) {
-      start();
+      if (document.readyState === "complete") schedule();
+      else window.addEventListener("load", onLoad, { once: true });
       return cleanup;
     }
     video.pause();
     const observer = new MutationObserver(() => {
-      if (!document.querySelector(".p3r-intro")) start();
+      if (!document.querySelector(".p3r-intro")) schedule();
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("p3r:intro-finished", start);
+    window.addEventListener("p3r:intro-finished", schedule);
     return () => {
       cleanup();
       observer.disconnect();
-      window.removeEventListener("p3r:intro-finished", start);
+      window.removeEventListener("p3r:intro-finished", schedule);
     };
   }, []);
 

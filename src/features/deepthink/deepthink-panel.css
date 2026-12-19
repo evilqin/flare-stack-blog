@@ -1,0 +1,568 @@
+/* DeepThink: a chat drawer whose replies are the reader's own answers. */
+
+.deepthink-sheet {
+  width: min(100%, 28rem);
+  background: var(--theme-float-bg, var(--theme-raised));
+  color: var(--fuwari-fg);
+  border-left: 1px solid
+    color-mix(in srgb, var(--theme-accent) 16%, transparent);
+  box-shadow: -20px 0 60px rgb(0 0 0 / 0.18);
+}
+
+.deepthink-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.deepthink-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 14px 18px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--fuwari-fg) 9%, transparent);
+  background:
+    radial-gradient(
+      120% 160% at 0% 0%,
+      color-mix(in srgb, var(--theme-accent) 12%, transparent),
+      transparent 52%
+    ),
+    var(--theme-float-bg, var(--theme-raised));
+}
+
+.deepthink-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.deepthink-brand-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid
+    color-mix(in srgb, var(--theme-accent) 30%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--theme-accent) 13%, var(--theme-surface));
+  color: var(--theme-accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+
+.deepthink-brand-copy {
+  min-width: 0;
+}
+
+.deepthink-title {
+  margin: 0;
+  color: var(--fuwari-fg);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.deepthink-subtitle {
+  margin: 3px 0 0;
+  color: var(--fuwari-fg-50);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.deepthink-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.deepthink-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 18px 16px 20px;
+  scrollbar-color: color-mix(in srgb, var(--theme-accent) 30%, transparent)
+    transparent;
+  scrollbar-width: thin;
+  background-color: var(--theme-float-bg, var(--theme-raised));
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--theme-accent) 10%, transparent) 0.65px,
+    transparent 0.65px
+  );
+  background-size: 18px 18px;
+}
+
+.deepthink-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 21rem;
+  margin: auto;
+  padding: 1.5rem 0.25rem;
+  text-align: center;
+}
+
+.deepthink-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border: 1px solid
+    color-mix(in srgb, var(--theme-accent) 28%, transparent);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--theme-accent) 12%, var(--theme-surface));
+  color: var(--theme-accent);
+  box-shadow:
+    0 12px 30px -18px color-mix(in srgb, var(--theme-accent) 60%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+.deepthink-empty-title {
+  margin: 1rem 0 0;
+  color: var(--fuwari-fg);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.deepthink-empty-desc {
+  margin: 0.35rem 0 0;
+  color: var(--fuwari-fg-50);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.deepthink-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  margin-top: 1.35rem;
+}
+
+.deepthink-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.62rem 0.8rem;
+  border: 1px solid
+    color-mix(in srgb, var(--fuwari-fg) 10%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(
+    in srgb,
+    var(--theme-surface) 82%,
+    transparent
+  );
+  color: var(--fuwari-fg-75);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.deepthink-suggestion svg {
+  flex-shrink: 0;
+  color: var(--theme-accent);
+  opacity: 0.75;
+}
+
+.deepthink-suggestion:hover {
+  border-color: color-mix(in srgb, var(--theme-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--theme-accent) 8%, var(--theme-surface));
+  color: var(--fuwari-fg);
+}
+
+.deepthink-suggestion:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+.deepthink-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.deepthink-msg-user {
+  align-self: flex-end;
+  align-items: flex-end;
+  max-width: 88%;
+}
+
+.deepthink-msg-ai {
+  align-self: stretch;
+  max-width: 100%;
+  padding: 11px 13px 12px;
+  border: 1px solid
+    color-mix(in srgb, var(--fuwari-fg) 9%, transparent);
+  border-radius: 4px 16px 16px 16px;
+  background: var(--theme-surface);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.05);
+}
+
+.deepthink-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--fuwari-fg-50);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.deepthink-msg-ai .deepthink-msg-meta {
+  color: var(--theme-accent);
+}
+
+.deepthink-msg-user .deepthink-msg-text {
+  padding: 10px 13px;
+  border: 1px solid
+    color-mix(in srgb, var(--theme-accent) 22%, transparent);
+  border-radius: 16px 16px 4px 16px;
+  background: color-mix(in srgb, var(--theme-accent) 15%, var(--theme-surface));
+  color: var(--fuwari-fg);
+}
+
+.deepthink-msg-lead {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.32rem;
+  width: fit-content;
+  margin: 0;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: var(--theme-tonal-bg);
+  color: var(--theme-tonal-fg);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.deepthink-msg-lead svg {
+  flex-shrink: 0;
+}
+
+.deepthink-msg-text {
+  margin: 0;
+  color: var(--fuwari-fg);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.deepthink-pending {
+  padding: 12px 13px;
+  border: 1px dashed
+    color-mix(in srgb, var(--theme-accent) 48%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--theme-accent) 7%, var(--theme-surface));
+}
+
+.deepthink-pending-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--theme-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.deepthink-pending-question {
+  margin: 0.45rem 0 0.8rem;
+  color: var(--fuwari-fg);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.deepthink-pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.deepthink-composer {
+  flex-shrink: 0;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid
+    color-mix(in srgb, var(--fuwari-fg) 9%, transparent);
+  background: var(--theme-float-bg, var(--theme-raised));
+}
+
+.deepthink-composer-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.8rem;
+  border: 1px solid var(--fuwari-input-border);
+  border-radius: 16px;
+  background: var(--theme-surface);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.deepthink-composer-form:focus-within {
+  border-color: color-mix(in srgb, var(--theme-accent) 55%, transparent);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--theme-accent) 11%, transparent);
+}
+
+.deepthink-composer .deepthink-input.fuwari-input {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--fuwari-fg);
+  font-size: 14px;
+  line-height: 1.55;
+  resize: none;
+}
+
+.deepthink-composer .deepthink-input.fuwari-input:hover,
+.deepthink-composer .deepthink-input.fuwari-input:focus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.deepthink-send {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: var(--theme-solid-bg);
+  color: var(--theme-solid-fg, white);
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease,
+    filter 160ms ease;
+}
+
+.deepthink-send:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.deepthink-send:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.deepthink-send:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.deepthink-send:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+.dark .deepthink-send {
+  color: rgb(0 0 0 / 0.78);
+}
+
+.deepthink-footnote {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0 0.2rem;
+  color: var(--fuwari-fg-50);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.deepthink-footnote svg {
+  flex-shrink: 0;
+}
+
+.deepthink-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The answer dialog. It opens over the chat and asks for the reader's own answer. */
+
+.deepthink-answer-modal {
+  width: min(36rem, calc(100% - 24px));
+}
+
+.deepthink-answer-modal .fuwari-modal-header {
+  align-items: flex-start;
+  padding: 18px 20px 8px;
+}
+
+.deepthink-answer-modal .fuwari-modal-title {
+  color: var(--fuwari-fg);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.deepthink-answer-modal .fuwari-modal-body {
+  padding: 0 20px 20px;
+}
+
+.deepthink-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.deepthink-answer-desc {
+  margin: 0;
+  color: var(--fuwari-fg-75);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.deepthink-answer-question {
+  margin: 0;
+  padding: 11px 14px 12px;
+  border-left: 2px solid var(--theme-accent);
+  border-radius: 0 12px 12px 0;
+  background: color-mix(in srgb, var(--theme-accent) 8%, var(--theme-surface));
+}
+
+.deepthink-answer-label {
+  display: block;
+  margin: 0;
+  color: var(--fuwari-fg-50);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.deepthink-answer-question p {
+  margin: 0.35rem 0 0;
+  color: var(--fuwari-fg);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.deepthink-answer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.15rem;
+}
+
+.deepthink-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: var(--theme-tonal-bg);
+  color: var(--theme-tonal-fg);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.deepthink-answer .deepthink-answer-input.fuwari-input {
+  min-height: 7.5rem;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.65;
+  resize: none;
+}
+
+.deepthink-answer-hint {
+  margin: 0;
+  color: var(--fuwari-fg-50);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.deepthink-answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 480px) {
+  .deepthink-header {
+    padding: 13px 12px 12px 14px;
+  }
+
+  .deepthink-messages {
+    padding: 15px 12px 16px;
+  }
+
+  .deepthink-composer {
+    padding-inline: 12px;
+  }
+
+  .deepthink-answer-modal .fuwari-modal-header {
+    padding: 15px 15px 6px;
+  }
+
+  .deepthink-answer-modal .fuwari-modal-body {
+    padding: 0 15px 16px;
+  }
+
+  .deepthink-answer-actions > * {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deepthink-suggestion,
+  .deepthink-send,
+  .deepthink-composer-form {
+    transition: none;
+  }
+}

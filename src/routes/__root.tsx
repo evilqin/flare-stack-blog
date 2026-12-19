@@ -27,7 +27,15 @@ interface MyRouterContext {
 }
 
 const loadDevtools = createIsomorphicFn()
-  .client(() => import("@/integrations/tanstack-devtools"))
+  .client(() =>
+    import.meta.env.DEV
+      ? import("@/integrations/tanstack-devtools")
+      : Promise.resolve({
+          default: function DevtoolsPlaceholder() {
+            return null;
+          },
+        }),
+  )
   .server(() =>
     Promise.resolve({
       default: function DevtoolsPlaceholder() {
@@ -36,9 +44,12 @@ const loadDevtools = createIsomorphicFn()
     }),
   );
 
-const AppDevtools = lazy(
-  () => loadDevtools() as Promise<{ default: ComponentType }>,
-);
+// The panels are a development tool. In production they used to download
+// and mount after hydration on every public page, costing network and CPU for
+// nothing a visitor can see.
+const AppDevtools = import.meta.env.DEV
+  ? lazy(() => loadDevtools() as Promise<{ default: ComponentType }>)
+  : null;
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   beforeLoad: async ({ context, location }) => {
@@ -158,11 +169,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ColourSchemeProvider>{children}</ColourSchemeProvider>
-        <ClientOnly>
-          <Suspense fallback={null}>
-            <AppDevtools />
-          </Suspense>
-        </ClientOnly>
+        {AppDevtools ? (
+          <ClientOnly>
+            <Suspense fallback={null}>
+              <AppDevtools />
+            </Suspense>
+          </ClientOnly>
+        ) : null}
         <Scripts />
       </body>
     </html>
