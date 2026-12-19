@@ -90,25 +90,23 @@ export function P3RBackground() {
 
     const cleanup = () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("load", onLoad);
       if (idleHandle !== undefined) {
         idleWindow.cancelIdleCallback?.(idleHandle);
       }
       if (timeoutHandle !== undefined) window.clearTimeout(timeoutHandle);
     };
-    const onLoad = () => schedule();
 
     document.addEventListener("visibilitychange", onVisibility);
 
     // The opening movie owns the screen first; movie2 starts on the handoff,
-    // like the official site. A returning visitor whose intro is already
-    // hidden waits only for the load event and an idle slot.
+    // like the official site. A returning visitor waits for an idle slot;
+    // the callback's timeout keeps the loop from being missed if the page is
+    // busy or the load event has already passed.
     if (
       document.documentElement.classList.contains("p3r-intro-seen") ||
       !document.querySelector(".p3r-intro")
     ) {
-      if (document.readyState === "complete") schedule();
-      else window.addEventListener("load", onLoad, { once: true });
+      schedule();
       return cleanup;
     }
     video.pause();
