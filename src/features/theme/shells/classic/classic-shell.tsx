@@ -2,17 +2,8 @@ import { useRouteContext } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { P3RBackground } from "@/components/layout/p3r-background";
 import { P3RTouches } from "@/components/layout/p3r-touches";
-import {
-  focalObjectPosition,
-  isFocalPointCentred,
-} from "@/components/ui/focal-point";
-import {
-  getPublicImageSrc,
-  PUBLIC_IMAGE_WIDTH,
-} from "@/features/media/utils/media.utils";
 import { FirstScreenProvider } from "@/features/theme/components/first-screen";
 import type { ThemeShell, ThemeShellProps } from "@/features/theme/theme-shell";
-import { useBannerFocus } from "@/features/theme/utils/theme-preview-live";
 import { cn } from "@/lib/utils";
 import { Navbar } from "./navbar";
 import { Sidebar } from "./sidebar";
@@ -38,9 +29,9 @@ function ClassicShell({
   const isHomePage = pageKind === "home";
   const isFocusedPage = pageKind === "focused";
   const bannerHeightVh = isHomePage ? BANNER_HEIGHT_HOME : BANNER_HEIGHT_PAGE;
-  const bannerFocus = useBannerFocus();
-  const bannerCentred = isFocalPointCentred(bannerFocus);
-  // The banner is the first screen.
+  // The first screen is the P3R backdrop on every page; no banner image is
+  // painted over it. Home keeps the heavier opening-free height, inner pages
+  // the shorter band above their content.
   const firstScreenHeight = useCallback(
     () => (window.innerHeight * bannerHeightVh) / 100,
     [bannerHeightVh],
@@ -66,34 +57,11 @@ function ClassicShell({
           </div>
         </div>
 
-        {/* Banner - full width background */}
+        {/* First screen - the P3R backdrop shows through on every page. */}
         <div
           className="absolute left-0 right-0 top-0 z-10 overflow-hidden transition-[height] duration-700"
           style={{ height: `${bannerHeightVh}vh` }}
         >
-          {isHomePage ? null : (
-            <img
-              src={getPublicImageSrc(
-                siteConfig.bannerImage,
-                PUBLIC_IMAGE_WIDTH.banner,
-              )}
-              alt="banner"
-              fetchPriority="auto"
-              // The centre keeps the plain class, so a site without a focal
-              // point renders exactly as before.
-              className={cn(
-                "fuwari-banner-image w-full h-full object-cover",
-                bannerCentred && "object-center",
-              )}
-              style={
-                bannerCentred
-                  ? undefined
-                  : {
-                      objectPosition: focalObjectPosition(bannerFocus),
-                    }
-              }
-            />
-          )}
           {isHomePage && siteConfig.tagline ? (
             <div className="classic-tagline">
               <p>{siteConfig.tagline}</p>
