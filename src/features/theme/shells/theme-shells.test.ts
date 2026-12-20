@@ -396,9 +396,11 @@ describe.each(
         site: { bannerFocus: { x: 10, y: 80 } },
       });
 
-      if (id === "classic" && pageKind === "home") {
-        // Classic's home hero is the P3R underwater loop, not the banner.
+      if (id === "classic") {
+        // Classic paints the P3R underwater loop on every page, never the
+        // banner image.
         expect(document.querySelector(".p3r-page-bg-video")).not.toBeNull();
+        expect(screen.queryByAltText("banner")).toBeNull();
         return;
       }
       const banner = screen.getByAltText("banner");
