@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { P3R_VIDEO_ATTRS } from "./p3r-video-attrs";
 import "./p3r-intro.css";
 
 const VIDEO_START_MS = 3000;
@@ -73,8 +74,10 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
         preload="none"
         muted
         playsInline
+        disablePictureInPicture
         aria-hidden="true"
         onEnded={finish}
+        {...P3R_VIDEO_ATTRS}
       >
         <source src="/p3r/intro.mp4" type="video/mp4" />
       </video>

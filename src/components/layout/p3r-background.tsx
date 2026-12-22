@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { P3R_VIDEO_ATTRS } from "./p3r-video-attrs";
 import "./p3r-background.css";
 
 /**
@@ -133,6 +134,7 @@ export function P3RBackground() {
         playsInline
         preload="none"
         disablePictureInPicture
+        {...P3R_VIDEO_ATTRS}
       />
     </div>
   );
