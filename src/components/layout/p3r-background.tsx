@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { P3R_VIDEO_ATTRS } from "./p3r-video-attrs";
+import { isMobileQQBrowser } from "./p3r-video-fallback";
 import "./p3r-background.css";
 
 /**
@@ -9,8 +10,13 @@ import "./p3r-background.css";
  */
 export function P3RBackground() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [useImageFallback, setUseImageFallback] = useState(false);
 
   useEffect(() => {
+    if (isMobileQQBrowser()) {
+      setUseImageFallback(true);
+      return;
+    }
     const video = videoRef.current;
     if (!video) return;
     try {
@@ -125,17 +131,26 @@ export function P3RBackground() {
 
   return (
     <div className="p3r-page-bg" aria-hidden="true">
-      <video
-        ref={videoRef}
-        className="p3r-page-bg-video"
-        poster="/p3r/hero-loop-poster.webp"
-        muted
-        loop
-        playsInline
-        preload="none"
-        disablePictureInPicture
-        {...P3R_VIDEO_ATTRS}
-      />
+      {useImageFallback ? (
+        <img
+          className="p3r-page-bg-video"
+          src="/p3r/hero-loop.webp"
+          alt=""
+          draggable={false}
+        />
+      ) : (
+        <video
+          ref={videoRef}
+          className="p3r-page-bg-video"
+          poster="/p3r/hero-loop-poster.webp"
+          muted
+          loop
+          playsInline
+          preload="none"
+          disablePictureInPicture
+          {...P3R_VIDEO_ATTRS}
+        />
+      )}
     </div>
   );
 }

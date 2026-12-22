@@ -33,7 +33,7 @@ import {
 } from "@/features/theme/utils/theme-preview-params";
 import { m } from "@/paraglide/messages";
 
-const INTRO_SEEN_SCRIPT = `try{if(sessionStorage.getItem("p3r-intro-seen")==="1"||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))document.documentElement.classList.add("p3r-intro-seen")}catch(e){}`;
+const INTRO_SEEN_SCRIPT = `try{if(sessionStorage.getItem("p3r-intro-seen")==="1"||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)||(/MQQBrowser|QQBrowser/i.test(navigator.userAgent)&&/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)))document.documentElement.classList.add("p3r-intro-seen")}catch(e){}`;
 
 export const Route = createFileRoute("/_public")({
   component: PublicLayout,
@@ -149,7 +149,11 @@ function PublicLayout() {
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
-      if (reduced || sessionStorage.getItem("p3r-intro-seen") === "1") {
+      if (
+        reduced ||
+        sessionStorage.getItem("p3r-intro-seen") === "1" ||
+        document.documentElement.classList.contains("p3r-intro-seen")
+      ) {
         setShowIntro(false);
         startBackground();
       }
