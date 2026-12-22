@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { P3R_VIDEO_ATTRS } from "./p3r-video-attrs";
+import { isMobileQQBrowser } from "./p3r-video-fallback";
 import "./p3r-intro.css";
 
 const VIDEO_START_MS = 3000;
@@ -8,9 +9,10 @@ const FALLBACK_MS = 10500;
 
 // Start the official movie at three seconds even before hydration: the blue
 // wave and the white loading card are CSS-driven, so the opening must not wait
-// for the client bundle. The same timer is repeated in the effect for client
-// navigation, where this inline script never runs.
-const EARLY_START = `(function(){if(document.documentElement.classList.contains("p3r-intro-seen"))return;var e=document.querySelector(".p3r-intro-video");if(e){try{e.load()}catch(x){}}window.setTimeout(function(){var v=document.querySelector(".p3r-intro-video");if(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}},${VIDEO_START_MS});})();`;
+// for the client bundle. Mobile QQ gets an animated WebP instead of <video>
+// because X5 hijacks the video into its native player; the WebP is prefetched
+// and swapped in at the same three-second cue.
+const EARLY_START = `(function(){if(document.documentElement.classList.contains("p3r-intro-seen"))return;var q=document.documentElement.classList.contains("p3r-qq");if(q){var pre=new Image();pre.src="/p3r/intro.webp";window.setTimeout(function(){var i=document.querySelector(".p3r-intro-image");if(i)i.src="/p3r/intro.webp"},${VIDEO_START_MS});return;}var e=document.querySelector(".p3r-intro-video");if(e){e.src=e.getAttribute("data-src")||"/p3r/intro.mp4";try{e.load()}catch(x){}}window.setTimeout(function(){var v=document.querySelector(".p3r-intro-video");if(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}},${VIDEO_START_MS});})();`;
 
 /**
  * The official p3re.jp opening, copied one-to-one:
@@ -20,6 +22,7 @@ const EARLY_START = `(function(){if(document.documentElement.classList.contains(
  */
 export function P3RIntro({ onDone }: { onDone: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const [leaving, setLeaving] = useState(false);
   const done = useRef(false);
 
@@ -32,8 +35,30 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
   }, [onDone]);
 
   useEffect(() => {
-    const video = videoRef.current;
     const elapsed = performance.now();
+    const fallback = window.setTimeout(
+      finish,
+      Math.max(0, FALLBACK_MS - elapsed),
+    );
+    if (isMobileQQBrowser()) {
+      const image = imageRef.current;
+      const start = window.setTimeout(
+        () => {
+          if (image) image.src = "/p3r/intro.webp";
+        },
+        Math.max(0, VIDEO_START_MS - elapsed),
+      );
+      return () => {
+        window.clearTimeout(start);
+        window.clearTimeout(fallback);
+        image?.removeAttribute("src");
+      };
+    }
+    const video = videoRef.current;
+    if (video && !video.src) {
+      video.src = video.dataset.src ?? "/p3r/intro.mp4";
+      video.load();
+    }
     const start = window.setTimeout(
       () => {
         try {
@@ -48,10 +73,6 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
         }
       },
       Math.max(0, VIDEO_START_MS - elapsed),
-    );
-    const fallback = window.setTimeout(
-      finish,
-      Math.max(0, FALLBACK_MS - elapsed),
     );
     return () => {
       window.clearTimeout(start);
@@ -71,6 +92,7 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
       <video
         ref={videoRef}
         className="p3r-intro-video"
+        data-src="/p3r/intro.mp4"
         preload="none"
         muted
         playsInline
@@ -78,9 +100,14 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
         aria-hidden="true"
         onEnded={finish}
         {...P3R_VIDEO_ATTRS}
-      >
-        <source src="/p3r/intro.mp4" type="video/mp4" />
-      </video>
+      />
+      <img
+        ref={imageRef}
+        className="p3r-intro-image"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+      />
       <script dangerouslySetInnerHTML={{ __html: EARLY_START }} />
 
       <div className="p3r-loading" aria-hidden="true">

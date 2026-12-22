@@ -37,6 +37,28 @@
   background: #fff;
 }
 
+/* Mobile QQ gets the same footage as an animated WebP so X5 has no <video>
+   element to hand to its native player. */
+.p3r-intro-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #fff;
+}
+
+html.p3r-qq .p3r-intro-video {
+  display: none;
+}
+
+html.p3r-qq .p3r-intro-image {
+  display: block;
+  background: #fff center / cover no-repeat url("/p3r/intro-poster.webp");
+}
+
 /* The head script marks a returning or reduced-motion visitor before paint. */
 html.p3r-intro-seen .p3r-intro {
   display: none !important;
