@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getLocale } from "@/paraglide/runtime";
 import "./prank-verification.css";
@@ -8,16 +8,18 @@ import "./prank-verification.css";
  * 整蛊「人机验证」彩蛋。
  *
  * 页面做成 Cloudflare Challenge / Turnstile 的样子：全屏浅灰挑战页、官方云朵
- * 标识、300×65 的 Turnstile 复选框和 Ray ID 页脚。点一次会像真的通过一样显示
- * 成功，然后重新载入同一页——一共五轮，最后揭晓「你被耍了」。
+ * 标识、300×65 的 Turnstile 复选框和 Ray ID 页脚。前两轮是复选框，后三轮是
+ * 九宫格选图；全部完成后再揭晓「你被耍了」。
  */
 const STAGE_COUNT = 5;
+const GRID_START_INDEX = 2;
 const CHECK_MS = 1300;
 const SUCCESS_MS = 1000;
+const FAILED_MS = 1000;
 const CLOUDFLARE_FAVICON = "/cloudflare-icon.svg";
 const RAY_PLACEHOLDER = "8f3c1a7d9e2b4f60";
 
-type Phase = "idle" | "checking" | "success" | "done";
+type Phase = "idle" | "checking" | "success" | "failed" | "done";
 type Locale = "zh" | "en";
 
 const COPY: Record<
@@ -25,33 +27,115 @@ const COPY: Record<
   {
     heading: string;
     description: string;
+    gridDescription: string;
     verify: string;
     checking: string;
     success: string;
     privacy: string;
     help: string;
+    gridPrefix: string;
+    gridSuffix: string;
+    gridVerify: string;
+    gridWrong: string;
   }
 > = {
   zh: {
     heading: "请验证您是真人",
     description: "此网站使用 Cloudflare 来验证您的连接是否安全。",
+    gridDescription: "请按提示选择所有匹配的图片，然后点击验证。",
     verify: "请验证您是真人",
     checking: "正在验证...",
     success: "成功！",
     privacy: "隐私",
     help: "帮助",
+    gridPrefix: "请选择所有包含",
+    gridSuffix: "的图片",
+    gridVerify: "验证",
+    gridWrong: "部分选择不正确，请重新选择",
   },
   en: {
     heading: "Verify you are human",
     description:
       "This website uses Cloudflare to verify that your connection is secure.",
+    gridDescription: "Select all matching images, then click Verify.",
     verify: "Verify you are human",
     checking: "Verifying...",
     success: "Success!",
     privacy: "Privacy",
     help: "Help",
+    gridPrefix: "Select all images with ",
+    gridSuffix: "",
+    gridVerify: "Verify",
+    gridWrong: "Some selections are incorrect. Please try again.",
   },
 };
+
+interface GridChallenge {
+  target: string;
+  labelZh: string;
+  labelEn: string;
+  distractors: string[];
+}
+
+const GRID_CHALLENGES: GridChallenge[] = [
+  {
+    target: "🚦",
+    labelZh: "红绿灯",
+    labelEn: "traffic lights",
+    distractors: ["🏠", "🚗", "🚌", "🌳", "☁️", "🚧", "🏢", "🌻", "🌊"],
+  },
+  {
+    target: "🚌",
+    labelZh: "公交车",
+    labelEn: "buses",
+    distractors: ["🚗", "🚕", "🚲", "🏠", "🌳", "🚦", "🏢", "☁️", "🏀"],
+  },
+  {
+    target: "⛰️",
+    labelZh: "山",
+    labelEn: "mountains",
+    distractors: ["🌳", "🌊", "🏠", "☁️", "🚗", "🦅", "🌻", "🚧", "🐦"],
+  },
+  {
+    target: "🐱",
+    labelZh: "猫",
+    labelEn: "cats",
+    distractors: ["🐶", "🐰", "🐦", "🐟", "🌳", "🏠", "☁️", "🌙", "🚗"],
+  },
+  {
+    target: "🌳",
+    labelZh: "树",
+    labelEn: "trees",
+    distractors: ["🏠", "🚗", "⛰️", "☁️", "🌊", "🏢", "🚦", "🌻", "🐦"],
+  },
+  {
+    target: "🚗",
+    labelZh: "汽车",
+    labelEn: "cars",
+    distractors: ["🚌", "🚕", "🚲", "🏠", "🌳", "🚦", "🚧", "☁️", "🐦"],
+  },
+];
+
+/** 生成 3×3 网格：目标物随机散落，其余用干扰物填充。 */
+function buildGrid(challenge: GridChallenge, targetCount: number): string[] {
+  const positions = new Set<number>();
+  while (positions.size < targetCount) {
+    positions.add(Math.floor(Math.random() * 9));
+  }
+  const distractors = [...challenge.distractors].sort(
+    () => Math.random() - 0.5,
+  );
+  const cells: string[] = [];
+  let di = 0;
+  for (let i = 0; i < 9; i++) {
+    cells.push(
+      positions.has(i)
+        ? challenge.target
+        : distractors[di++ % distractors.length],
+    );
+  }
+  return cells;
+}
 
 const FINAL_COPY: Record<
   Locale,
@@ -61,8 +145,8 @@ const FINAL_COPY: Record<
     title: "你被耍了",
     lines: [
       "别难过，刚才那几分钟不是你在浪费时间，是页面在合理利用你的时间。",
-      "五轮验证，没有一轮真的通过。恭喜解锁“被页面耍”成就。",
-      "下次看到复选框点完又原地刷新，直接走人就好。",
+      "五轮验证，没有一题是真的。恭喜解锁“被页面耍”成就。",
+      "下次看到复选框或九宫格选完又原地刷新，直接走人就好。",
     ],
     ps: "这个页面没有任何真实功能，纯粹用来整蛊。",
   },
@@ -71,7 +155,7 @@ const FINAL_COPY: Record<
     lines: [
       "Don't be upset — those few minutes weren't you wasting time; the page was wisely using yours.",
       "Five verification rounds, not a single real one. Achievement unlocked: “Played by a webpage.”",
-      "Next time the checkbox reloads the same page, just walk away.",
+      "Next time a checkbox or image grid reloads the same page, just walk away.",
     ],
     ps: "This page has no real purpose — it exists purely to prank you.",
   },
@@ -105,9 +189,20 @@ export function PrankVerification() {
 
   const [stageIndex, setStageIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
+  const [selectedCells, setSelectedCells] = useState<Set<number>>(new Set());
   const [rayId, setRayId] = useState(RAY_PLACEHOLDER);
   const [enabled, setEnabled] = useState(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isGridStage = stageIndex >= GRID_START_INDEX;
+  const gridIndex = Math.max(0, stageIndex - GRID_START_INDEX);
+  const challenge = GRID_CHALLENGES[gridIndex % GRID_CHALLENGES.length];
+  const targetCount = 2 + (gridIndex % 3);
+  const grid = useMemo(
+    () => (isGridStage ? buildGrid(challenge, targetCount) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isGridStage, gridIndex],
+  );
 
   // 读取整蛊功能的开关状态(站长可关闭)
   useEffect(() => {
@@ -189,20 +284,50 @@ export function PrankVerification() {
     });
   };
 
+  const goNext = () => {
+    if (stageIndex >= STAGE_COUNT - 1) {
+      setPhase("done");
+    } else {
+      setStageIndex((index) => index + 1);
+      setPhase("idle");
+      setSelectedCells(new Set());
+    }
+  };
+
   const handleVerify = () => {
-    if (phase !== "idle") return;
+    if (isGridStage || phase !== "idle") return;
     setPhase("checking");
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       setPhase("success");
-      timerRef.current = setTimeout(() => {
-        if (stageIndex >= STAGE_COUNT - 1) {
-          setPhase("done");
-        } else {
-          setStageIndex((index) => index + 1);
-          setPhase("idle");
-        }
-      }, SUCCESS_MS);
+      timerRef.current = setTimeout(goNext, SUCCESS_MS);
+    }, CHECK_MS);
+  };
+
+  const handleGridVerify = () => {
+    if (!isGridStage || phase !== "idle" || selectedCells.size === 0) return;
+
+    const targetSet = new Set<number>();
+    grid.forEach((emoji, index) => {
+      if (emoji === challenge.target) targetSet.add(index);
+    });
+    const isCorrect =
+      selectedCells.size === targetSet.size &&
+      [...targetSet].every((index) => selectedCells.has(index));
+
+    if (timerRef.current) clearTimeout(timerRef.current);
+
+    if (!isCorrect) {
+      setPhase("failed");
+      setSelectedCells(new Set());
+      timerRef.current = setTimeout(() => setPhase("idle"), FAILED_MS);
+      return;
+    }
+
+    setPhase("checking");
+    timerRef.current = setTimeout(() => {
+      setPhase("success");
+      timerRef.current = setTimeout(goNext, SUCCESS_MS);
     }, CHECK_MS);
   };
 
@@ -356,67 +481,136 @@ export function PrankVerification() {
       <main className="cf-main">
         <div className="cf-reload" key={stageIndex}>
           <h1 className="cf-heading">{copy.heading}</h1>
-          <p className="cf-description">{copy.description}</p>
+          <p className="cf-description">
+            {isGridStage ? copy.gridDescription : copy.description}
+          </p>
 
-          <div className="cf-turnstile" data-state={phase}>
-            <button
-              type="button"
-              className="cf-turnstile-control"
-              onClick={handleVerify}
-              disabled={phase !== "idle"}
-              aria-label={copy.verify}
-              aria-busy={checking}
-            >
-              {checking ? (
-                <span className="cf-turnstile-spinner" aria-hidden="true" />
-              ) : (
-                <span
-                  className={cn(
-                    "cf-turnstile-box",
-                    success && "is-success",
-                  )}
-                  aria-hidden="true"
+          {isGridStage ? (
+            <div className="cf-grid" data-state={phase}>
+              <p className="cf-grid-prompt">
+                {copy.gridPrefix}
+                <strong>
+                  {locale === "zh" ? challenge.labelZh : challenge.labelEn}
+                </strong>
+                {copy.gridSuffix}
+              </p>
+              <div
+                className="cf-grid-tiles"
+                role="group"
+                aria-label={`${copy.gridPrefix}${
+                  locale === "zh" ? challenge.labelZh : challenge.labelEn
+                }${copy.gridSuffix}`}
+              >
+                {grid.map((emoji, index) => {
+                  const selected = selectedCells.has(index);
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      className={cn(
+                        "cf-grid-cell",
+                        selected && "is-selected",
+                      )}
+                      disabled={phase !== "idle"}
+                      aria-pressed={selected}
+                      aria-label={`${locale === "zh" ? "图片" : "Image"} ${
+                        index + 1
+                      }`}
+                      onClick={() => {
+                        if (phase !== "idle") return;
+                        setSelectedCells((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(index)) next.delete(index);
+                          else next.add(index);
+                          return next;
+                        });
+                      }}
+                    >
+                      {emoji}
+                    </button>
+                  );
+                })}
+              </div>
+              {phase === "failed" ? (
+                <p className="cf-grid-error" role="alert">
+                  {copy.gridWrong}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                className="cf-grid-submit"
+                onClick={handleGridVerify}
+                disabled={selectedCells.size === 0 || phase !== "idle"}
+                aria-busy={phase === "checking"}
+              >
+                {phase === "checking"
+                  ? copy.checking
+                  : phase === "success"
+                    ? copy.success
+                    : copy.gridVerify}
+              </button>
+            </div>
+          ) : (
+            <div className="cf-turnstile" data-state={phase}>
+              <button
+                type="button"
+                className="cf-turnstile-control"
+                onClick={handleVerify}
+                disabled={phase !== "idle"}
+                aria-label={copy.verify}
+                aria-busy={checking}
+              >
+                {checking ? (
+                  <span className="cf-turnstile-spinner" aria-hidden="true" />
+                ) : (
+                  <span
+                    className={cn(
+                      "cf-turnstile-box",
+                      success && "is-success",
+                    )}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="cf-turnstile-label" aria-live="polite">
+                  {label}
+                </span>
+              </button>
+
+              <div className="cf-turnstile-brand" aria-hidden="true">
+                <img
+                  src="/cloudflare-icon.svg"
+                  alt=""
+                  className="cf-ts-cloud"
+                  draggable={false}
                 />
-              )}
-              <span className="cf-turnstile-label" aria-live="polite">
-                {label}
-              </span>
-            </button>
-
-            <div className="cf-turnstile-brand" aria-hidden="true">
-              <img
-                src="/cloudflare-icon.svg"
-                alt=""
-                className="cf-ts-cloud"
-                draggable={false}
-              />
-              <img
-                src="/cloudflare-wordmark.svg"
-                alt=""
-                className="cf-ts-word"
-                draggable={false}
-              />
-              <div className="cf-turnstile-links">
-                <a
-                  href={PRIVACY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  tabIndex={-1}
-                >
-                  {copy.privacy}
-                </a>
-                <span aria-hidden="true">·</span>
-                <a
-                  href={HELP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  tabIndex={-1}
-                >
-                  {copy.help}
-                </a>
+                <img
+                  src="/cloudflare-wordmark.svg"
+                  alt=""
+                  className="cf-ts-word"
+                  draggable={false}
+                />
+                <div className="cf-turnstile-links">
+                  <a
+                    href={PRIVACY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={-1}
+                  >
+                    {copy.privacy}
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={HELP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={-1}
+                  >
+                    {copy.help}
+                  </a>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </main>
 
