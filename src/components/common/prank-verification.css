@@ -1,0 +1,340 @@
+/*
+ * Cloudflare Challenge Page / Turnstile look for the /verify easter egg.
+ * Fixed values on purpose: the real page does not follow the blog theme.
+ */
+
+.cf-challenge {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: #f9f9f9;
+  color: #1d1d1f;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.cf-challenge *,
+.cf-challenge *::before,
+.cf-challenge *::after {
+  box-sizing: border-box;
+}
+
+.cf-challenge img {
+  display: block;
+  max-width: none;
+  border: 0;
+}
+
+.cf-challenge a {
+  color: inherit;
+}
+
+.cf-header {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 32px 0;
+}
+
+.cf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cf-brand-icon {
+  width: 31px;
+  height: auto;
+}
+
+.cf-brand-word {
+  width: auto;
+  height: 9px;
+}
+
+.cf-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 32px 20px 72px;
+  text-align: center;
+}
+
+.cf-reload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  animation: cf-page-in 0.22s ease-out both;
+}
+
+.cf-heading {
+  margin: 0 0 12px;
+  color: #1d1d1f;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.cf-description {
+  max-width: 440px;
+  margin: 0 0 28px;
+  color: #5f6368;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* ── Turnstile widget (normal, light, 300 × 65) ───────────────────────── */
+
+.cf-turnstile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 300px;
+  max-width: 100%;
+  height: 65px;
+  padding: 0 8px;
+  border: 1px solid #d9d9d9;
+  border-radius: 2px;
+  background: #f8f8f8;
+  user-select: none;
+  text-align: left;
+}
+
+.cf-turnstile-control {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #0a0a0a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cf-turnstile-control:disabled {
+  cursor: default;
+}
+
+.cf-turnstile-control:focus-visible {
+  outline: 2px solid #0051c3;
+  outline-offset: 2px;
+}
+
+.cf-turnstile-box {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #4a4a4a;
+  border-radius: 3px;
+  background: #fff;
+  transition: all 0.1s ease-in;
+}
+
+.cf-turnstile-box.is-success {
+  border-radius: 5px;
+  background: #fff;
+}
+
+.cf-turnstile-box.is-success::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 5px;
+  width: 6px;
+  height: 12px;
+  border: solid #c44d0e;
+  border-width: 0 4px 4px 0;
+  transform: rotate(45deg);
+}
+
+.cf-turnstile-spinner {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid #d9d9d9;
+  border-top-color: #595959;
+  border-radius: 50%;
+  animation: cf-turnstile-spin 0.75s linear infinite;
+}
+
+.cf-turnstile-label {
+  overflow: hidden;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-turnstile-brand {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  width: auto;
+  pointer-events: auto;
+}
+
+.cf-ts-cloud {
+  width: 35px;
+  height: auto;
+}
+
+.cf-ts-word {
+  width: 69px;
+  height: auto;
+}
+
+.cf-turnstile-links {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 5px;
+  color: #0a0a0a;
+  font-size: 8px;
+  line-height: 10px;
+  white-space: nowrap;
+}
+
+.cf-turnstile-links a {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 8px;
+  line-height: 10px;
+  text-decoration: underline;
+}
+
+.cf-turnstile-links span {
+  margin: 0 0.2rem;
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────── */
+
+.cf-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 32px 26px;
+  color: #6f6f6f;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cf-ray,
+.cf-footer-right {
+  margin: 0;
+}
+
+.cf-ray code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: inherit;
+}
+
+.cf-footer-right {
+  text-align: right;
+}
+
+@keyframes cf-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cf-turnstile-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .cf-header {
+    padding: 18px 18px 0;
+  }
+
+  .cf-brand-icon {
+    width: 27px;
+  }
+
+  .cf-brand-word {
+    height: 8px;
+  }
+
+  .cf-main {
+    justify-content: flex-start;
+    padding: 16vh 16px 48px;
+  }
+
+  .cf-heading {
+    font-size: 24px;
+  }
+
+  .cf-description {
+    margin-bottom: 24px;
+    font-size: 13px;
+  }
+
+  .cf-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 16px 18px 22px;
+  }
+
+  .cf-footer-right {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-reload {
+    animation: none;
+  }
+
+  .cf-turnstile-spinner {
+    animation-duration: 1.5s;
+  }
+}
