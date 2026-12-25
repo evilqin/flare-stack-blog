@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getLocale } from "@/paraglide/runtime";
 import "./prank-verification.css";
@@ -71,71 +71,33 @@ const COPY: Record<
 };
 
 interface GridChallenge {
-  target: string;
+  image: string;
+  /** Row-major cell indices (0-8) that contain the target object. */
+  targetCells: number[];
   labelZh: string;
   labelEn: string;
-  distractors: string[];
 }
 
 const GRID_CHALLENGES: GridChallenge[] = [
   {
-    target: "🚦",
+    image: "/prank/grid-traffic.webp",
+    targetCells: [1, 7],
     labelZh: "红绿灯",
     labelEn: "traffic lights",
-    distractors: ["🏠", "🚗", "🚌", "🌳", "☁️", "🚧", "🏢", "🌻", "🌊"],
   },
   {
-    target: "🚌",
+    image: "/prank/grid-bus.webp",
+    targetCells: [0, 4, 8],
     labelZh: "公交车",
     labelEn: "buses",
-    distractors: ["🚗", "🚕", "🚲", "🏠", "🌳", "🚦", "🏢", "☁️", "🏀"],
   },
   {
-    target: "⛰️",
+    image: "/prank/grid-mountain.webp",
+    targetCells: [0, 2, 6, 8],
     labelZh: "山",
     labelEn: "mountains",
-    distractors: ["🌳", "🌊", "🏠", "☁️", "🚗", "🦅", "🌻", "🚧", "🐦"],
-  },
-  {
-    target: "🐱",
-    labelZh: "猫",
-    labelEn: "cats",
-    distractors: ["🐶", "🐰", "🐦", "🐟", "🌳", "🏠", "☁️", "🌙", "🚗"],
-  },
-  {
-    target: "🌳",
-    labelZh: "树",
-    labelEn: "trees",
-    distractors: ["🏠", "🚗", "⛰️", "☁️", "🌊", "🏢", "🚦", "🌻", "🐦"],
-  },
-  {
-    target: "🚗",
-    labelZh: "汽车",
-    labelEn: "cars",
-    distractors: ["🚌", "🚕", "🚲", "🏠", "🌳", "🚦", "🚧", "☁️", "🐦"],
   },
 ];
-
-/** 生成 3×3 网格：目标物随机散落，其余用干扰物填充。 */
-function buildGrid(challenge: GridChallenge, targetCount: number): string[] {
-  const positions = new Set<number>();
-  while (positions.size < targetCount) {
-    positions.add(Math.floor(Math.random() * 9));
-  }
-  const distractors = [...challenge.distractors].sort(
-    () => Math.random() - 0.5,
-  );
-  const cells: string[] = [];
-  let di = 0;
-  for (let i = 0; i < 9; i++) {
-    cells.push(
-      positions.has(i)
-        ? challenge.target
-        : distractors[di++ % distractors.length],
-    );
-  }
-  return cells;
-}
 
 const FINAL_COPY: Record<
   Locale,
@@ -197,12 +159,6 @@ export function PrankVerification() {
   const isGridStage = stageIndex >= GRID_START_INDEX;
   const gridIndex = Math.max(0, stageIndex - GRID_START_INDEX);
   const challenge = GRID_CHALLENGES[gridIndex % GRID_CHALLENGES.length];
-  const targetCount = 2 + (gridIndex % 3);
-  const grid = useMemo(
-    () => (isGridStage ? buildGrid(challenge, targetCount) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isGridStage, gridIndex],
-  );
 
   // 读取整蛊功能的开关状态(站长可关闭)
   useEffect(() => {
@@ -307,10 +263,7 @@ export function PrankVerification() {
   const handleGridVerify = () => {
     if (!isGridStage || phase !== "idle" || selectedCells.size === 0) return;
 
-    const targetSet = new Set<number>();
-    grid.forEach((emoji, index) => {
-      if (emoji === challenge.target) targetSet.add(index);
-    });
+    const targetSet = new Set<number>(challenge.targetCells);
     const isCorrect =
       selectedCells.size === targetSet.size &&
       [...targetSet].every((index) => selectedCells.has(index));
@@ -500,8 +453,9 @@ export function PrankVerification() {
                 aria-label={`${copy.gridPrefix}${
                   locale === "zh" ? challenge.labelZh : challenge.labelEn
                 }${copy.gridSuffix}`}
+                style={{ backgroundImage: `url(${challenge.image})` }}
               >
-                {grid.map((emoji, index) => {
+                {Array.from({ length: 9 }, (_, index) => {
                   const selected = selectedCells.has(index);
                   return (
                     <button
@@ -525,9 +479,7 @@ export function PrankVerification() {
                           return next;
                         });
                       }}
-                    >
-                      {emoji}
-                    </button>
+                    />
                   );
                 })}
               </div>

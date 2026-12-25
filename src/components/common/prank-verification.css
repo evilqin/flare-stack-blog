@@ -271,7 +271,12 @@
 .cf-grid-tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background-color: #dfe5ea;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   transition: opacity 0.15s ease;
 }
 
@@ -282,42 +287,37 @@
 
 .cf-grid-cell {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   aspect-ratio: 1;
   width: 100%;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 2px;
-  background: linear-gradient(135deg, #eef1f4, #dfe5ea);
-  font-family:
-    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  font-size: 2rem;
-  line-height: 1;
+  border-radius: 0;
+  background: transparent;
   cursor: pointer;
   transition:
     border-color 0.12s ease,
     background 0.12s ease,
-    transform 0.12s ease;
+    box-shadow 0.12s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
 .cf-grid-cell:hover:not(:disabled) {
-  border-color: #9db8dd;
-  background: linear-gradient(135deg, #f4f7fa, #e7edf4);
+  border-color: #0051c3;
+  background: rgb(0 81 195 / 0.08);
 }
 
 .cf-grid-cell:focus-visible {
   outline: 2px solid #0051c3;
-  outline-offset: 1px;
+  outline-offset: -3px;
 }
 
 .cf-grid-cell.is-selected {
   border-color: #0051c3;
-  background: #e6f0ff;
+  background: rgb(0 81 195 / 0.18);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.7);
 }
 
 .cf-grid-cell.is-selected::after {
@@ -340,10 +340,6 @@
 
 .cf-grid-cell:disabled {
   cursor: default;
-}
-
-.cf-grid-cell:active:not(:disabled) {
-  transform: scale(0.97);
 }
 
 .cf-grid-error {
