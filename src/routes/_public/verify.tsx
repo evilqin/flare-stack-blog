@@ -6,7 +6,11 @@ export const Route = createFileRoute("/_public/verify")({
   head: () => ({
     meta: [
       {
-        title: "人机验证",
+        title: "Just a moment...",
+      },
+      {
+        name: "robots",
+        content: "noindex,nofollow",
       },
     ],
   }),
