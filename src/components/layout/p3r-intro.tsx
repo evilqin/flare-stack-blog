@@ -12,7 +12,23 @@ const FALLBACK_MS = 10500;
 // for the client bundle. Mobile QQ gets an animated WebP instead of <video>
 // because X5 hijacks the video into its native player; the WebP is prefetched
 // and swapped in at the same three-second cue.
-const EARLY_START = `(function(){if(document.documentElement.classList.contains("p3r-intro-seen"))return;var q=document.documentElement.classList.contains("p3r-qq");if(q){var pre=new Image();pre.src="/p3r/intro.webp";window.setTimeout(function(){var i=document.querySelector(".p3r-intro-image");if(i)i.src="/p3r/intro.webp"},${VIDEO_START_MS});return;}var e=document.querySelector(".p3r-intro-video");if(e){e.src=e.getAttribute("data-src")||"/p3r/intro.mp4";try{e.load()}catch(x){}}window.setTimeout(function(){var v=document.querySelector(".p3r-intro-video");if(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}},${VIDEO_START_MS});})();`;
+const EARLY_START = `(function(){if(document.documentElement.classList.contains("p3r-intro-seen"))return;var q=document.documentElement.classList.contains("p3r-qq");if(q){var pre=new Image();pre.src="/p3r/intro.webp";window.setTimeout(function(){var i=document.querySelector(".p3r-intro-image");if(i)i.src="/p3r/intro.webp"},${VIDEO_START_MS});return;}var e=document.querySelector(".p3r-intro-video");if(e){var n=navigator.connection||{},s=window.matchMedia&&matchMedia("(max-width: 900px)").matches||n.saveData||/(^|-)(2g|3g)$/.test(n.effectiveType||""),u=s?e.getAttribute("data-src-720"):e.getAttribute("data-src");e.src=u;e.fetchPriority="high";try{e.load()}catch(x){}}window.setTimeout(function(){var v=document.querySelector(".p3r-intro-video");if(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}},${VIDEO_START_MS});})();`;
+
+function pickIntroSrc(video: HTMLVideoElement): string {
+  const full = video.dataset.src ?? "/p3r/intro.mp4";
+  const small =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 900px)").matches;
+  const connection = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  const slow =
+    Boolean(connection?.saveData) ||
+    /(^|-)(2g|3g)$/.test(connection?.effectiveType ?? "");
+  return small || slow ? (video.dataset.src720 ?? full) : full;
+}
 
 /**
  * The official p3re.jp opening, copied one-to-one:
@@ -35,6 +51,9 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
   }, [onDone]);
 
   useEffect(() => {
+    if (document.documentElement.classList.contains("p3r-intro-seen")) {
+      return;
+    }
     const elapsed = performance.now();
     const fallback = window.setTimeout(
       finish,
@@ -56,7 +75,7 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
     }
     const video = videoRef.current;
     if (video && !video.src) {
-      video.src = video.dataset.src ?? "/p3r/intro.mp4";
+      video.src = pickIntroSrc(video);
       video.load();
     }
     const start = window.setTimeout(
@@ -93,7 +112,8 @@ export function P3RIntro({ onDone }: { onDone: () => void }) {
         ref={videoRef}
         className="p3r-intro-video"
         data-src="/p3r/intro.mp4"
-        preload="none"
+        data-src-720="/p3r/intro-720.mp4"
+        preload="auto"
         muted
         playsInline
         disablePictureInPicture
