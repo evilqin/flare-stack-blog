@@ -15,6 +15,10 @@ export const Route = createFileRoute("/_public/$")({
       {
         title: m.not_found_title(),
       },
+      {
+        name: "robots",
+        content: "noindex,nofollow",
+      },
     ],
   }),
 });
