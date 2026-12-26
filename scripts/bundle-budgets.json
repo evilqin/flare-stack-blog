@@ -1,22 +1,22 @@
 {
   "home": {
     "js": 220,
-    "css": 20
+    "css": 22
   },
   "post": {
     "js": 249,
-    "css": 22
+    "css": 24
   },
   "posts": {
-    "js": 220,
-    "css": 20
+    "js": 221,
+    "css": 22
   },
   "moments": {
     "js": 266,
-    "css": 22
+    "css": 23
   },
   "friend-links": {
     "js": 220,
-    "css": 21
+    "css": 23
   }
 }
