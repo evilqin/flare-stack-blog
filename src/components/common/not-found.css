@@ -1,0 +1,680 @@
+/*
+ * Public 404: a quiet "signal lost" card that sits inside the active Theme.
+ * Colours come from the Theme tokens so it follows light/dark and every shell;
+ * the only fixed values are the five star hues.
+ */
+
+.nf-page {
+  --nf-primary: var(--fuwari-primary, var(--theme-accent, #3b82f6));
+  --nf-fg: var(--fuwari-fg, var(--theme-solid-fg, #1f2937));
+  --nf-muted: var(--fuwari-meta-text, var(--theme-meta-color, #6b7280));
+  --nf-surface: var(--theme-surface, var(--fuwari-card-bg, #fff));
+  --nf-rule: var(--fuwari-divider, var(--theme-rule, #e5e7eb));
+  --nf-radius: var(--theme-card-radius, 1.5rem);
+  width: 100%;
+  padding: clamp(0.5rem, 1.2vw, 1rem) 0 clamp(1.5rem, 3vw, 2.75rem);
+}
+
+.nf-frame {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.65rem, 1.3vw, 0.95rem);
+  width: 100%;
+  overflow: hidden;
+  padding: clamp(0.85rem, 1.9vw, 1.55rem) clamp(1.1rem, 3.5vw, 3rem)
+    clamp(0.9rem, 1.9vw, 1.5rem);
+  border: 1px solid color-mix(in srgb, var(--nf-rule) 78%, transparent);
+  border-radius: var(--nf-radius);
+  background: color-mix(in srgb, var(--nf-surface) 97%, transparent);
+  box-shadow: var(
+    --theme-card-shadow,
+    0 24px 80px -44px rgb(0 0 0 / 0.38)
+  );
+  transition:
+    border-color 0.5s ease,
+    box-shadow 0.5s ease;
+}
+
+.nf-aura,
+.nf-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.nf-aura {
+  background:
+    radial-gradient(
+      60% 70% at 16% 0%,
+      color-mix(in srgb, var(--nf-primary) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 60% at 86% 8%,
+      color-mix(in srgb, var(--nf-primary) 10%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      60% 55% at 50% 112%,
+      color-mix(in srgb, var(--nf-primary) 9%, transparent),
+      transparent 74%
+    );
+  opacity: 0.95;
+}
+
+.nf-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--nf-fg) 5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--nf-fg) 5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 42%, #000 15%, transparent 78%);
+  opacity: 0.55;
+}
+
+/* ── Top line ─────────────────────────────────────────────────────────── */
+
+.nf-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  width: 100%;
+  color: var(--nf-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.nf-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.nf-sep {
+  opacity: 0.45;
+}
+
+.nf-pulse {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--nf-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nf-primary) 16%, transparent);
+  animation: nf-pulse 2.4s ease-in-out infinite;
+}
+
+.nf-path {
+  min-width: 0;
+  max-width: 58%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-path code {
+  padding: 0.18rem 0.48rem;
+  border: 1px solid color-mix(in srgb, var(--nf-rule) 72%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nf-fg) 4%, transparent);
+  font: inherit;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+/* ── Hero: 404 + stars ────────────────────────────────────────────────── */
+
+.nf-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: clamp(220px, 26vw, 315px);
+  padding: clamp(0.45rem, 1.6vw, 1.1rem) 0 clamp(0.15rem, 0.8vw, 0.45rem);
+}
+
+.nf-orbit {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  z-index: -1;
+  aspect-ratio: 1;
+  border: 1px dashed color-mix(in srgb, var(--nf-primary) 34%, transparent);
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+  animation: nf-orbit 34s linear infinite;
+}
+
+.nf-orbit-a {
+  width: clamp(230px, 35vw, 420px);
+}
+
+.nf-orbit-b {
+  width: clamp(175px, 27vw, 310px);
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--nf-fg) 10%, transparent);
+  animation-direction: reverse;
+  animation-duration: 42s;
+}
+
+.nf-code {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  margin: 0;
+  font-family: var(--theme-heading-font, ui-serif, Georgia, serif);
+  font-size: clamp(5.2rem, 14vw, 9.6rem);
+  font-weight: 900;
+  letter-spacing: -0.09em;
+  line-height: 0.78;
+  user-select: none;
+}
+
+.nf-digit {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  padding: 0 0.015em;
+  border: 0;
+  background: linear-gradient(
+    180deg,
+    var(--nf-fg) 0%,
+    color-mix(in srgb, var(--nf-fg) 62%, var(--nf-primary)) 56%,
+    var(--nf-primary) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nf-digit:hover {
+  filter: drop-shadow(
+    0 12px 22px color-mix(in srgb, var(--nf-primary) 38%, transparent)
+  );
+  transform: translateY(-3px) scale(1.025);
+}
+
+.nf-digit:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.nf-digit:focus-visible {
+  outline: 2px solid var(--nf-primary);
+  outline-offset: 0.15em;
+  border-radius: 0.08em;
+}
+
+.nf-digit-face {
+  display: inline-block;
+  background: none;
+  color: initial;
+  -webkit-text-fill-color: initial;
+  font-size: 0.62em;
+  animation: nf-pop 0.36s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.nf-title {
+  margin: clamp(0.6rem, 1.4vw, 1rem) 0 0;
+  color: var(--nf-fg);
+  font-family: var(--theme-heading-font, ui-serif, Georgia, serif);
+  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.nf-desc {
+  max-width: 32rem;
+  margin: 0.3rem 0 0;
+  color: var(--nf-muted);
+  font-size: clamp(0.82rem, 1.15vw, 0.9rem);
+  font-weight: 400;
+  line-height: 1.75;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* ── Stars ─────────────────────────────────────────────────────────────── */
+
+.nf-star {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid
+    color-mix(in srgb, var(--nf-star-color) 62%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--nf-star-color) 18%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--nf-star-color) 8%, transparent),
+    0 0 20px color-mix(in srgb, var(--nf-star-color) 34%, transparent);
+  color: var(--nf-star-color);
+  cursor: pointer;
+  opacity: 0.95;
+  animation:
+    nf-star-in 0.55s ease both,
+    nf-twinkle 3.4s ease-in-out infinite;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease,
+    background 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nf-star:hover {
+  background: color-mix(in srgb, var(--nf-star-color) 24%, transparent);
+  opacity: 1;
+  transform: scale(1.22) rotate(12deg);
+}
+
+.nf-star:active {
+  transform: scale(0.94);
+}
+
+.nf-star:focus-visible {
+  outline: 2px solid var(--nf-star-color);
+  outline-offset: 4px;
+  opacity: 1;
+}
+
+.nf-page[data-complete="true"] .nf-frame {
+  border-color: color-mix(in srgb, var(--nf-primary) 48%, var(--nf-rule));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--nf-primary) 18%, transparent),
+    0 24px 90px -44px color-mix(in srgb, var(--nf-primary) 48%, transparent);
+}
+
+.nf-page[data-complete="true"] .nf-code {
+  filter: drop-shadow(
+    0 0 26px color-mix(in srgb, var(--nf-primary) 36%, transparent)
+  );
+}
+
+/* ── Search ────────────────────────────────────────────────────────────── */
+
+.nf-search {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: min(100%, 34rem);
+  padding: 0.3rem 0.32rem 0.3rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--nf-rule) 86%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nf-surface) 96%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.nf-search:focus-within {
+  border-color: color-mix(in srgb, var(--nf-primary) 62%, var(--nf-rule));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--nf-primary) 14%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
+}
+
+.nf-search-icon {
+  flex: 0 0 auto;
+  color: var(--nf-muted);
+  opacity: 0.8;
+}
+
+.nf-search-input {
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 2.2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--nf-fg);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.nf-search-input::placeholder {
+  color: var(--nf-muted);
+  opacity: 0.72;
+}
+
+.nf-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.nf-search-submit {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--nf-fg);
+  color: var(--nf-surface);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.nf-search-submit:hover {
+  opacity: 0.88;
+  transform: translateX(1px);
+}
+
+.nf-search-submit:active {
+  transform: scale(0.94);
+}
+
+.nf-search-submit:focus-visible {
+  outline: 2px solid var(--nf-primary);
+  outline-offset: 2px;
+}
+
+/* ── Actions ───────────────────────────────────────────────────────────── */
+
+.nf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.nf-btn-primary,
+.nf-quick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.3rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.nf-btn-primary {
+  border: 1px solid transparent;
+  background: var(--nf-fg);
+  color: var(--nf-surface);
+  box-shadow: 0 10px 26px -16px color-mix(in srgb, var(--nf-fg) 68%, transparent);
+}
+
+.nf-btn-primary:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.nf-btn-primary:active,
+.nf-quick-link:active {
+  transform: translateY(0);
+}
+
+.nf-quick-link {
+  border: 1px solid color-mix(in srgb, var(--nf-rule) 82%, transparent);
+  background: color-mix(in srgb, var(--nf-fg) 3%, transparent);
+  color: var(--nf-muted);
+  font-weight: 500;
+}
+
+.nf-quick-link:hover {
+  border-color: color-mix(in srgb, var(--nf-primary) 52%, var(--nf-rule));
+  background: color-mix(in srgb, var(--nf-primary) 8%, transparent);
+  color: var(--nf-fg);
+}
+
+.nf-btn-primary:focus-visible,
+.nf-quick-link:focus-visible {
+  outline: 2px solid var(--nf-primary);
+  outline-offset: 2px;
+}
+
+/* ── Star progress ─────────────────────────────────────────────────────── */
+
+.nf-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding-top: clamp(0.3rem, 0.9vw, 0.55rem);
+}
+
+.nf-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.nf-progress-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border: 1px solid color-mix(in srgb, var(--nf-muted) 42%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.nf-progress-dot[data-filled="true"] {
+  border-color: var(--nf-primary);
+  background: var(--nf-primary);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--nf-primary) 46%, transparent);
+  transform: scale(1.12);
+}
+
+.nf-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.2em;
+  margin: 0;
+  color: color-mix(in srgb, var(--nf-fg) 72%, var(--nf-muted));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.nf-page[data-complete="true"] .nf-hint {
+  color: var(--nf-primary);
+}
+
+/* ── Dark mode ─────────────────────────────────────────────────────────── */
+
+.dark .nf-frame {
+  border-color: color-mix(in srgb, var(--nf-rule) 88%, transparent);
+  background: color-mix(in srgb, var(--nf-surface) 99%, transparent);
+}
+
+.dark .nf-grid {
+  opacity: 0.32;
+}
+
+.dark .nf-star {
+  border-color: color-mix(in srgb, var(--nf-star-color) 82%, white 18%);
+  background: color-mix(in srgb, var(--nf-star-color) 25%, transparent);
+  filter: drop-shadow(
+    0 0 7px color-mix(in srgb, var(--nf-star-color) 58%, transparent)
+  );
+  opacity: 1;
+}
+
+.dark .nf-search {
+  background: var(--nf-surface);
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes nf-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes nf-orbit {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes nf-star-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  to {
+    opacity: 0.82;
+    transform: none;
+  }
+}
+
+@keyframes nf-twinkle {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--nf-star-color) 7%, transparent),
+      0 0 16px color-mix(in srgb, var(--nf-star-color) 22%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--nf-star-color) 5%, transparent),
+      0 0 26px color-mix(in srgb, var(--nf-star-color) 40%, transparent);
+  }
+}
+
+@keyframes nf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Small screens ─────────────────────────────────────────────────────── */
+
+@media (max-width: 640px) {
+  .nf-frame {
+    gap: 0.7rem;
+    padding: 0.9rem 0.95rem 1rem;
+  }
+
+  .nf-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    font-size: 0.56rem;
+  }
+
+  .nf-path {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .nf-stage {
+    min-height: 235px;
+  }
+
+  .nf-code {
+    font-size: clamp(5rem, 24vw, 6.8rem);
+  }
+
+  .nf-star {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+
+  .nf-actions {
+    gap: 0.45rem;
+  }
+
+  .nf-btn-primary,
+  .nf-quick-link {
+    min-height: 2.15rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.72rem;
+  }
+
+  .nf-hint {
+    font-size: 0.62rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-pulse,
+  .nf-orbit,
+  .nf-star,
+  .nf-digit-face {
+    animation: none;
+  }
+
+  .nf-star,
+  .nf-digit,
+  .nf-btn-primary,
+  .nf-quick-link,
+  .nf-search-submit {
+    transition: none;
+  }
+}
